@@ -40,6 +40,6 @@ Check the release notes: registry publication may not be available yet. Use a so
 
 Use Discussions for questions and the bug form for minimal synthetic reproductions. Include OS, Node version, package version, command, profile and exact verdict. Send security details through private vulnerability reporting. Never attach credentials or private tapes publicly.
 
-## v0.2.0 source additions
+## v0.2.0 additions
 
-See the [unreleased upgrade contract](upgrade-0.2.md) for new APIs and commands, legacy compatibility, streaming limits, redaction restrictions and remaining design work. Published v0.1.1 behavior is unchanged.
+See the [published v0.2.0 upgrade contract](upgrade-0.2.md) for APIs and commands, legacy compatibility, streaming limits, redaction restrictions and remaining design work.

@@ -21,6 +21,8 @@ import {
 
 export type TapeRecord = Header | Call | Result;
 export interface TapeIOOptions {
+  /** Parent directory for private replay snapshots. */
+  temporaryDirectory?: string;
   /** Decoded byte limit, including sidecar payloads. Default 512 MiB. */
   maxBytes?: number;
   /** Single JSONL record limit. Default 64 MiB. */
@@ -142,7 +144,11 @@ export function parseTape(text: string): Tape {
     result: records.at(-1) as Result,
   };
 }
-async function* lines(path: string, options: TapeIOOptions): AsyncGenerator<string> {
+async function* lines(
+  path: string,
+  options: TapeIOOptions,
+  recover = false,
+): AsyncGenerator<string> {
   const maxBytes = limit(options.maxBytes, 512 * 1024 * 1024);
   const maxLine = limit(options.maxLineBytes, MAX_TAPE_BYTES);
   const handle = await open(
@@ -184,7 +190,7 @@ async function* lines(path: string, options: TapeIOOptions): AsyncGenerator<stri
         chunks.push(part);
       }
     }
-    if (length) throw new Error('Truncated tape: missing terminal newline');
+    if (length && !recover) throw new Error('Truncated tape: missing terminal newline');
   } finally {
     await handle.close();
   }
@@ -347,6 +353,7 @@ export async function verifyTapeFile(path: string, options: TapeIOOptions = {}) 
     calls,
     integrity: header.integrity ?? 'sha256-seal',
     scrubbed: header.scrubbed ?? false,
+    incomplete: header.incomplete ?? false,
   };
 }
 /** Stream records into a private temporary file; publish only after schema validation + fsync. */
@@ -615,3 +622,6 @@ export async function traceDiffFiles(
   }
   return difference;
 }
+
+/** Internal bounded reader for inspection-only journal recovery. */
+export const journalLines = lines;

@@ -42,11 +42,24 @@ try {
     ],
     { cwd: directory },
   );
-  const source = `import { record, verify } from '@agent-tape/core';
+  const source = `import { record, verify, recordFile, verifyFile, parallelCalls, streamBytes, FileOverlay } from '@agent-tape/core';
 const baseline = async s => { await s.wrapTool('read', () => 'frozen')(null); throw new Error('broken'); };
 const candidate = async s => { await s.wrapTool('read', () => { throw new Error('live callback executed'); })(null); };
 const result = await verify(await record(baseline), baseline, candidate);
-if (result.verdict !== 'fixed') throw new Error(JSON.stringify(result));`;
+if (result.verdict !== 'fixed') throw new Error(JSON.stringify(result));
+await recordFile('disk.tape.jsonl', baseline);
+if ((await verifyFile('disk.tape.jsonl', baseline, candidate)).verdict !== 'fixed') throw Error('disk verification');
+const ports = async s => {
+  const fs = new FileOverlay({ file: 'old' }).bind(s);
+  await fs.write('file', 'new');
+  const grouped = await parallelCalls(s, 'tool', 'group', [{name:'task', input:null, run:()=>42}]);
+  if (grouped[0].value !== 42) throw Error('parallel result');
+  for await (const chunk of streamBytes(s,'tool','bytes',null,async function*(){yield Uint8Array.of(0,255);},{clock:()=>0})) {
+    if (chunk[1] !== 255) throw Error('stream bytes');
+  }
+  throw Error('baseline');
+};
+if ((await verify(await record(ports), ports, ports)).verdict !== 'still_failing') throw Error('ports replay');`;
   await writeFile(join(directory, 'consumer.mjs'), source);
   function node(args, expected = 0) {
     const result = spawnSync(process.execPath, args, {
