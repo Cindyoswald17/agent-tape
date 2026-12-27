@@ -30,10 +30,10 @@ Public registry versions verified on 2026-12-27: core and CLI are both v0.2.0. S
 - Add minimized malformed-tape fixtures and deeper matcher/error regressions.
 - Improve TraceDiff context and readable terminal output while retaining JSON output for CI.
 - Add documentation examples for existing orchestrators without owning their agent loop.
-- Measure recording/replay resource use using synthetic workloads before setting performance claims.
+- Use the configurable local benchmark to measure recording/replay resource use; retain workload and runtime context with performance claims.
 
 ## Design work before broader support
 
-The published v0.2.0 release includes streaming file integrity/diff, optional sidecars, archives, collected-stream helpers, diagnostics and onboarding. See [the upgrade contract](docs/upgrade-0.2.md). Disk-backed replay, true streaming transport fidelity, concurrent call scheduling, crash recovery and filesystem overlays still need explicit format/semantics design. Current rejection/limits are intentional; do not silently relax them.
+The published v0.2.0 release includes streaming file integrity/diff, optional sidecars, archives, collected-stream helpers, diagnostics and onboarding. See [the upgrade contract](docs/upgrade-0.2.md). The v0.3.0 source candidate provides file-backed SDK replay, inspection-only journal recovery, explicit parallel groups, pull-based JSON/byte streams and a virtual filesystem port. See [candidate notes](docs/releases/v0.3.0.md). Arbitrary wrapper interleaving, hidden transport framing, effect resumption and host filesystem interception remain outside that contract; do not silently relax these limits.
 
 The 90-day non-goals in README continue to apply. No dashboard, durable runtime, cloud sandbox, gateway, memory service or full eval product is planned in this phase.

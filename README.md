@@ -227,3 +227,7 @@ Every PR must strengthen I/O fidelity, portable sealed artifacts, TraceDiff, hon
 For the first 90 days, we are not building observability dashboards, a durable runtime, sandbox cloud, an LLM gateway, codebase memory/GraphRAG, a full Spec2Eval product, a PM/ticket system, or UI polish ahead of replay fidelity. `export-eval` remains a bridge spec and stub only.
 
 [Changelog](CHANGELOG.md) · [Support](SUPPORT.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Apache-2.0](LICENSE)
+
+## Next release candidate
+
+The v0.3.0 source candidate adds [file-backed SDK replay and inspection-only recovery](docs/file-replay.md), [explicit parallel/stream/filesystem ports](docs/runtime-ports.md), and a configurable offline benchmark. These additions are not in npm v0.2.0. See [candidate release notes](docs/releases/v0.3.0.md) for supported boundaries and publication gates.

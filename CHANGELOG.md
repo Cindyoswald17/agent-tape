@@ -4,6 +4,8 @@ All notable changes are documented here, following Keep a Changelog and Semantic
 
 ## [Unreleased]
 
+## [0.3.0] - Unreleased candidate
+
 ### Fixed
 
 - Accept npm 12 workspace pack results in package smoke tests and release archive generation, while retaining npm 10/11 compatibility. Reported by [@Anshieee in #13](https://github.com/waqas-rashid1/agent-tape/pull/13).
@@ -11,8 +13,10 @@ All notable changes are documented here, following Keep a Changelog and Semantic
 ### Added
 
 - Configurable offline recording/replay benchmark with separate seal/parse timings, process memory snapshots and zero-live-callback assertions.
-- Source-only file-backed SDK capture/replay and inspection-only crash-journal recovery. Incomplete recovered evidence cannot certify fixes.
-- Source-only explicit parallel groups, pull-based JSON/byte streams with frozen cancellation, and an isolated filesystem overlay port.
+- file-backed SDK capture/replay and inspection-only crash-journal recovery. Incomplete recovered evidence cannot certify fixes.
+- explicit parallel groups, pull-based JSON/byte streams with frozen cancellation, and an isolated filesystem overlay port.
+
+- Golden retry and tagged-failure fixtures contributed by @senarais in #20.
 
 - Local MCP wrapper example showing successful and failed tool calls, frozen replay, and strict matching without credentials.
 
