@@ -221,3 +221,23 @@ it('overlay snapshots and reads return copies and never accept directory or trav
   for (const name of ['.', './', 'dir/', '../x', '/absolute', 'a\\b'])
     expect(() => fs.write(name, 'x')).toThrow();
 });
+it('source mutation cannot change the recorded stream request between pulls', async () => {
+  let live = 0;
+  const source = async function* (request) {
+    live++;
+    request.options.value = 'mutated';
+    yield 'a';
+    yield 'b';
+  };
+  const baseline = async (s) => {
+    for await (const chunk of streamLlm(s, 'model', { options: { value: 'original' } }, source, {
+      clock: () => 0,
+    }))
+      void chunk;
+    throw Error('baseline');
+  };
+  const tape = await record(baseline);
+  for (const call of tape.calls) expect(call.input.request.options.value).toBe('original');
+  expect((await verify(tape, baseline, baseline)).verdict).toBe('still_failing');
+  expect(live).toBe(1);
+});
