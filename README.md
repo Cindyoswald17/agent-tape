@@ -19,9 +19,9 @@ AgentTape records a coding-agent run into a portable, sealed `.tape.jsonl` file.
 > Keep Langfuse for traces. Keep Inngest if you need durable execution.
 > Add AgentTape when you need to replay a coding failure exactly and prove the fix in CI.
 
-**Status:** pre-1.0, with a deliberately bounded contract: sequential, awaited JSON I/O on Node.js 22/24. [Version 0.1.1](https://github.com/waqas-rashid1/agent-tape/releases/tag/v0.1.1) is published on GitHub and npm, with fresh registry installation and replay checks verified. Review the [limits](#limits-you-should-know) before adopting.
+**Status:** pre-1.0, with a deliberately bounded contract: sequential, awaited JSON I/O on Node.js 22/24. [Version 0.2.0](https://github.com/waqas-rashid1/agent-tape/releases/tag/v0.2.0) is published on GitHub and npm, with fresh registry installation and replay checks verified. Review the [limits](#limits-you-should-know) before adopting.
 
-New commands below require **v0.2.0** or a source build; npm v0.1.1 does not include them. See the [v0.2.0 release notes](docs/releases/v0.2.0.md) and [upgrade contract and limits](docs/upgrade-0.2.md).
+The commands below are available in the published **v0.2.0** packages. See the [v0.2.0 release notes](docs/releases/v0.2.0.md) and [upgrade contract and limits](docs/upgrade-0.2.md).
 
 ## Try it in three steps
 
@@ -178,7 +178,7 @@ CLI exit codes are **0** for a successful operation/fix, **1** for failure/diffe
 AgentTape is a local library/CLI. Install it in your application or CI runner; there is no server to deploy. Install the published packages in your Node.js 22/24 project:
 
 ```sh
-npm install --save-exact @agent-tape/core@0.1.1 @agent-tape/cli@0.1.1
+npm install --save-exact @agent-tape/core@0.2.0 @agent-tape/cli@0.2.0
 npx agenttape --version
 ```
 

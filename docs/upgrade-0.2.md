@@ -1,6 +1,6 @@
 # v0.2.0 upgrade contract
 
-v0.2.0 extends v0.1.1. See the [release notes](releases/v0.2.0.md) for installation and publication verification. Existing v1 tapes retain their hashes, normalization and replay semantics.
+v0.2.0 extends the previous release. See the [release notes](releases/v0.2.0.md) for installation and publication verification. Existing v1 tapes retain their hashes, normalization and replay semantics.
 
 ## Streaming and storage
 

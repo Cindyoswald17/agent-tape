@@ -20,13 +20,13 @@ Sequential, awaited JSON boundaries on Node 22/24; frozen replay; strict matchin
 - [x] Owner created npm organization agent-tape with npm account waqas-rashid; package scope updated to @agent-tape/\*.
 - [x] Owner enables npm 2FA, publishes initial packages and configures trusted publishers.
 - [x] Verify public npm installation, CLI, TypeScript declarations and replay verdicts for 0.1.0.
-- [x] Publish v0.1.1 through GitHub OIDC and verify registry signatures and provenance attestations.
+- [x] Publish through GitHub OIDC and verify registry signatures and provenance attestations.
 
-Release status verified on 2026-12-24. See [v0.1.1 release evidence](https://github.com/waqas-rashid1/agent-tape/releases/tag/v0.1.1). The v0.2.0 upgrade remains unreleased.
+Public registry versions verified on 2026-12-27: core and CLI are both v0.2.0. See [release evidence](https://github.com/waqas-rashid1/agent-tape/releases/tag/v0.2.0). Changes merged after that release require a new release before they are available from npm.
 
 ## Next contributions
 
-- Add deterministic model/MCP adapter examples with explicit input contracts and no paid API requirement in tests.
+- Extend the merged offline MCP example with further explicit integration contracts.
 - Add minimized malformed-tape fixtures and deeper matcher/error regressions.
 - Improve TraceDiff context and readable terminal output while retaining JSON output for CI.
 - Add documentation examples for existing orchestrators without owning their agent loop.
@@ -34,6 +34,6 @@ Release status verified on 2026-12-24. See [v0.1.1 release evidence](https://git
 
 ## Design work before broader support
 
-The v0.2.0 source branch adds streaming file integrity/diff, optional sidecars, archives, collected-stream helpers, diagnostics and onboarding. See [the upgrade contract](docs/upgrade-0.2.md). Disk-backed replay, true streaming transport fidelity, concurrent call scheduling, crash recovery and filesystem overlays still need explicit format/semantics design. Current rejection/limits are intentional; do not silently relax them.
+The published v0.2.0 release includes streaming file integrity/diff, optional sidecars, archives, collected-stream helpers, diagnostics and onboarding. See [the upgrade contract](docs/upgrade-0.2.md). Disk-backed replay, true streaming transport fidelity, concurrent call scheduling, crash recovery and filesystem overlays still need explicit format/semantics design. Current rejection/limits are intentional; do not silently relax them.
 
 The 90-day non-goals in README continue to apply. No dashboard, durable runtime, cloud sandbox, gateway, memory service or full eval product is planned in this phase.
