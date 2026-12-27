@@ -917,3 +917,11 @@ export {
   collectLlmStream,
   requireMcpSuccess,
 } from './adapters.js';
+
+export {
+  parallelCalls,
+  streamLlm,
+  streamBytes,
+  FileOverlay,
+  type StreamOptions,
+} from './runtime-ports.js';

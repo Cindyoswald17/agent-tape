@@ -10,6 +10,8 @@ All notable changes are documented here, following Keep a Changelog and Semantic
 
 ### Added
 
+- Source-only explicit parallel groups, pull-based JSON/byte streams with frozen cancellation, and an isolated filesystem overlay port.
+
 - Local MCP wrapper example showing successful and failed tool calls, frozen replay, and strict matching without credentials.
 
 ## [0.2.0] - 2026-12-25

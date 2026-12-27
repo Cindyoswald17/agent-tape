@@ -55,3 +55,7 @@ Limits: `MAX_TAPE_BYTES` = 64 MiB for in-memory string APIs and the default mate
 ## v0.2.0 source additions
 
 See the [unreleased upgrade contract](upgrade-0.2.md) for new APIs and commands, legacy compatibility, streaming limits, redaction restrictions and remaining design work. Published v0.1.1 behavior is unchanged.
+
+## Unreleased runtime ports
+
+See [explicit runtime ports](runtime-ports.md) for grouped concurrency, pull-based JSON/byte streams and the isolated `FileOverlay`. These source-only APIs retain strict boundary matching and require explicit integration.
