@@ -300,6 +300,22 @@ export interface SessionOptions {
   agentName?: string;
   structuralVersion?: 2;
 }
+// Only private, validated, deeply frozen copies may be shared between sessions.
+const validatedSnapshots = new WeakSet<Tape>();
+function snapshotTape(tape: Tape): Tape {
+  if (validatedSnapshots.has(tape)) return tape;
+  validateTape(tape);
+  const snapshot = structuredClone(tape);
+  function freeze(value: unknown): void {
+    if (value && typeof value === 'object') {
+      for (const child of Object.values(value)) freeze(child);
+      Object.freeze(value);
+    }
+  }
+  freeze(snapshot);
+  validatedSnapshots.add(snapshot);
+  return snapshot;
+}
 export class Session {
   readonly mode: Mode;
   readonly profile: Profile;
@@ -335,7 +351,7 @@ export class Session {
       throw new Error('Overrides must be an object keyed by step');
     if (options.overrides !== undefined && options.mode !== 'counterfactual')
       throw new Error('Overrides require counterfactual mode');
-    if (options.tape) validateTape(options.tape);
+
     if (
       options.agentName !== undefined &&
       (typeof options.agentName !== 'string' || !options.agentName)
@@ -344,7 +360,7 @@ export class Session {
     this.agentName = options.agentName ?? options.tape?.header.agentName;
     this.mode = options.mode;
     this.profile = options.profile ?? 'strict';
-    this.source = options.tape ? structuredClone(options.tape) : undefined;
+    this.source = options.tape ? snapshotTape(options.tape) : undefined;
     this.structuralVersion =
       options.tape?.header.structuralVersion ?? options.structuralVersion ?? 1;
     this.overrides = clone(options.overrides ?? {});
@@ -674,8 +690,7 @@ export async function verify(
   let source: Tape;
   let original: Run;
   try {
-    validateTape(tape);
-    source = structuredClone(tape);
+    source = snapshotTape(tape);
     original = await new Session({ mode: 'full', tape: source, profile }).run(baseline);
   } catch (error) {
     return { verdict: 'cannot_reproduce', message: String(error) };

@@ -1,6 +1,6 @@
 # v0.2.0 upgrade contract
 
-v0.2.0 extends the previous release. See the [release notes](releases/v0.2.0.md) for installation and publication verification. Existing v1 tapes retain their hashes, normalization and replay semantics.
+This document describes features introduced in v0.2.0 and retained in published v0.3.0. The current storage/port contract is in [file-backed replay](file-replay.md) and [runtime ports](runtime-ports.md); see [the unreleased follow-up](upgrade-0.3.md) for source-only CLI/overlay changes. v0.2.0 extended the previous release. See the [release notes](releases/v0.2.0.md) for installation and publication verification. Existing v1 tapes retain their hashes, normalization and replay semantics.
 
 ## Streaming and storage
 
@@ -8,7 +8,7 @@ v0.2.0 extends the previous release. See the [release notes](releases/v0.2.0.md)
 
 `writeTapeRecords(path, iterable, options)` accepts synchronous or asynchronous record sources and publishes atomically after schema validation and fsync. `writeTape(path, tape, options)` delegates to it. Memory overhead is bounded by the largest record plus fixed buffers, except where the caller retains records. Stream operations default to 512 MiB decoded data, 64 MiB per record and 100000 calls. Override limits explicitly through `TapeIOOptions`; do not disable limits for untrusted artifacts.
 
-`readTape` now parses incrementally but returns a materialized Tape and retains a 64 MiB default cap; explicit `maxBytes` can raise it. Session recording/replay and worker IPC still retain tapes in memory. They are **not O(1)-memory replay APIs**. For 500 MiB evidence use streaming integrity/diff/archive operations. A disk-backed replay session with authenticated lazy outcomes remains future work.
+`readTape` now parses incrementally but returns a materialized Tape and retains a 64 MiB default cap; explicit `maxBytes` can raise it. Session recording/replay and worker IPC still retain tapes in memory. They are **not O(1)-memory replay APIs**. For larger evidence, published v0.3.0 SDK `verifyFile()` provides disk-backed replay; default CLI verification remains materialized. The unreleased CLI adds explicit `--file-backed` record/verify. In-memory `record()` has no journal, while `recordFile()` journals completed calls and recovery is inspection-only.
 
 Replay already uses a contiguous cursor (`calls[seq]`), an O(1) lookup. A key-based search would add memory and could hide reordered calls. Exact order and FIFO handling of identical repeated calls remain mandatory.
 
@@ -42,8 +42,8 @@ Redaction recognizes patterns; it is not a guarantee that every secret has been 
 
 `init [directory]` writes an explicit reference config, fake-model baseline/candidate, Vitest snippet and GitHub workflow. It never overwrites files or changes dependencies. The sample config documents paths; it is not implicitly read by the CLI. Run the displayed commands after installing matching packages and committing a lockfile. `doctor [directory]` reports Node support, Git SHA, a hash of scanned source files, tape permission warnings and possible unwrapped child_process/fetch calls with line numbers. The scan is heuristic (including comments), excludes dependency/build directories and symlinks, and reports truncation at 2000 files/16 MiB. It is not a sandbox or static proof that I/O is wrapped.
 
-`collectLlmStream` collects JSON chunks with monotonic elapsed times inside a normal wrapper. It preserves order/timing metadata but does not recreate a live streaming transport or sleep on replay. `encodeBinary`/`decodeBinary` preserve bytes explicitly; `boundaryPath` normalizes only with an explicit platform and absolute cwd. `requireMcpSuccess` makes protocol `isError` results into recorded errors with retained JSON content. Concurrent calls and unawaited operations remain unsupported.
+`collectLlmStream` collects JSON chunks with monotonic elapsed times inside a normal wrapper. It preserves order/timing metadata but does not recreate a live streaming transport or sleep on replay. `encodeBinary`/`decodeBinary` preserve bytes explicitly; `boundaryPath` normalizes only with an explicit platform and absolute cwd. `requireMcpSuccess` makes protocol `isError` results into recorded errors with retained JSON content. Arbitrary concurrent wrapper calls and unawaited operations remain unsupported; v0.3.0 provides explicit independent `parallelCalls` groups and pull-based streams.
 
 ## Scope decisions
 
-No proxy/gateway package is added: it was optional in this request and remains outside the project's initial gateway non-goal. No servers or runtime dependencies are introduced. Vitest is a development dependency. No branch protections are weakened, and no v0.2.0 publication is performed as part of this upgrade.
+No proxy/gateway package is added: it was optional in this request and remains outside the project's initial gateway non-goal. No servers or runtime dependencies are introduced. Vitest is a development dependency. Publication evidence is maintained on the GitHub Release; local tests alone do not establish registry availability.

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { readFile, lstat, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import {
   judgeBaseline,
@@ -14,17 +15,22 @@ import {
   scrubTape,
   archiveTape,
   restoreArchive,
+  prepareTape,
+  recoverJournal,
+  type FileRun,
+  type Tape,
 } from '@agent-tape/core';
 import { execute } from './runner.js';
 import { terminalDiff, htmlDiff, githubMarkdown, shellQuote } from './presentation.js';
 import { initProject, doctor } from './onboarding.js';
 
 const usage = `agenttape — deterministic fix verification
-  record <agent.mjs> <output.tape.jsonl> [--timeout-ms 60000]
+  record <agent.mjs> <output.tape.jsonl> [--file-backed] [--timeout-ms 60000]
   replay <tape> <agent.mjs> [--mode full|partial|counterfactual] [--profile strict|structural] [--overrides patches.json] [--timeout-ms 60000]
-  verify <tape> <baseline.mjs> <candidate.mjs> [--profile strict|structural] [--timeout-ms 60000]
+  verify <tape> <baseline.mjs> <candidate.mjs> [--file-backed] [--profile strict|structural] [--timeout-ms 60000]
   verify <tape>                       Validate integrity only (does not certify a fix)
   diff <left.tape.jsonl> <right.tape.jsonl> [--json|--quiet|--html out.html|--format github-md]
+  recover <path.journal> <recovered.tape.jsonl>  Inspection only; cannot certify a fix
   scrub <tape> <scrubbed.tape.jsonl>
   archive <tape> <out.zst> | restore <in.zst> <out.tape.jsonl>
   init [directory] | doctor [directory]
@@ -53,6 +59,66 @@ function verdict(result: VerdictResult) {
         ? 2
         : 1;
 }
+async function verifyFileIsolated(
+  path: string,
+  baseline: string,
+  candidate: string,
+  mode: 'full' | 'partial',
+  profile: 'strict' | 'structural',
+  timeoutMs: number,
+) {
+  let evidence: Awaited<ReturnType<typeof prepareTape>> | undefined;
+  let baselinePassed = false;
+  try {
+    evidence = await prepareTape(path);
+    // This is a verdict-only summary; never pass it to TraceDiff or writeTape.
+    const summary: Tape = { header: evidence.header, calls: [], result: evidence.result };
+    if (
+      summary.header.incomplete ||
+      summary.header.scrubbed ||
+      summary.header.redaction ||
+      !summary.result.failure
+    ) {
+      verdict(
+        judgeBaseline(summary, {
+          mode: 'full',
+          tape: summary,
+          violation: null,
+          consumed: 0,
+          remaining: 0,
+        })!,
+      );
+      return;
+    }
+    const original = await execute(
+      { module: baseline, mode: 'full', profile, filePath: evidence.path },
+      timeoutMs,
+    );
+    if (!original.ok || !original.run)
+      throw new Error(original.error ?? 'Worker returned no baseline');
+    frozenModels = (original.run as FileRun).modelCalls;
+    const failed = judgeBaseline(summary, original.run);
+    if (failed) {
+      verdict(failed);
+      return;
+    }
+    baselinePassed = true;
+    const next = await execute(
+      { module: candidate, mode, profile, filePath: evidence.path },
+      timeoutMs,
+    );
+    if (!next.ok || !next.run) throw new Error(next.error ?? 'Worker returned no candidate');
+    if (mode === 'full') frozenModels += (next.run as FileRun).modelCalls;
+    verdict(judgeCandidate(summary, next.run));
+  } catch (error) {
+    verdict({
+      verdict: baselinePassed ? 'cannot_judge' : 'cannot_reproduce',
+      message: String(error),
+    });
+  } finally {
+    await evidence?.dispose();
+  }
+}
 async function main(): Promise<void> {
   const [command, ...args] = process.argv.slice(2);
   if (command === '--help' || command === '-h' || !command) {
@@ -71,7 +137,9 @@ async function main(): Promise<void> {
       positional.push(arg);
       continue;
     }
-    if (['--json', '--quiet', '--debug', '--chain', '--deduplicate'].includes(arg)) {
+    if (
+      ['--json', '--quiet', '--debug', '--chain', '--deduplicate', '--file-backed'].includes(arg)
+    ) {
       if (flags.has(arg)) throw new Error('Duplicate option: ' + arg);
       flags.set(arg, 'true');
       continue;
@@ -103,6 +171,7 @@ async function main(): Promise<void> {
     scrub: 2,
     archive: 2,
     restore: 2,
+    recover: 2,
     init: positional.length ? 1 : 0,
     doctor: positional.length ? 1 : 0,
   };
@@ -113,9 +182,9 @@ async function main(): Promise<void> {
     command === 'replay'
       ? ['--mode', '--profile', '--match', '--overrides', '--timeout-ms']
       : command === 'verify'
-        ? ['--profile', '--match', '--mode', '--timeout-ms', '--format']
+        ? ['--profile', '--match', '--mode', '--timeout-ms', '--format', '--file-backed']
         : command === 'record'
-          ? ['--timeout-ms', '--chain', '--deduplicate', '--agent-name']
+          ? ['--timeout-ms', '--chain', '--deduplicate', '--agent-name', '--file-backed']
           : command === 'diff'
             ? ['--json', '--quiet', '--html', '--format']
             : [];
@@ -161,6 +230,10 @@ async function main(): Promise<void> {
     output(await verifyTapeFile(a));
     return;
   }
+  if (command === 'recover') {
+    output(await recoverJournal(a, b));
+    return;
+  }
   if (command === 'scrub') {
     await writeTape(b, scrubTape(await readTape(a)), { chain: true });
     output({
@@ -188,10 +261,26 @@ async function main(): Promise<void> {
         module: a,
         mode: 'live',
         profile,
+        ...(flags.has('--file-backed')
+          ? {
+              filePath: resolve(b),
+              fileOptions: { chain: flags.has('--chain'), deduplicate: flags.has('--deduplicate') },
+            }
+          : {}),
         ...(flags.has('--agent-name') ? { agentName: flags.get('--agent-name')! } : {}),
       },
       timeoutMs,
     );
+    if (flags.has('--file-backed')) {
+      if (!result.ok || !result.run) throw new Error(result.error ?? 'Worker returned no run');
+      output({
+        path: b,
+        calls: (result.run as FileRun).recordedCalls,
+        failure: result.run.tape.result.failure,
+      });
+      process.exitCode = result.run.tape.result.failure ? 1 : 0;
+      return;
+    }
     if (!result.ok || !result.tape) throw new Error(result.error ?? 'Worker returned no tape');
     await writeTape(b, result.tape, {
       chain: flags.has('--chain'),
@@ -238,6 +327,10 @@ async function main(): Promise<void> {
       throw new Error(
         'Verification mode must be full or partial; counterfactual is exploratory only',
       );
+    if (flags.has('--file-backed')) {
+      await verifyFileIsolated(a, b, c, mode, profile, timeoutMs);
+      return;
+    }
     let tape;
     let baseline: Run;
     try {

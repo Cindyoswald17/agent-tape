@@ -133,11 +133,11 @@ function streamBoundary<I extends Json, T extends Json>(
 
 /** Explicit virtual filesystem. No host reads/writes, symlinks, permissions or shell interception. */
 export class FileOverlay {
-  private files = new Map<string, Buffer>();
+  #files = new Map<string, Buffer>();
   constructor(initial: Record<string, Uint8Array | string> = {}) {
-    for (const [path, value] of Object.entries(initial)) this.write(path, value);
+    for (const [path, value] of Object.entries(initial)) this.#write(path, value);
   }
-  private path(path: string) {
+  #path(path: string) {
     if (
       !path ||
       posix.normalize(path) === '.' ||
@@ -150,50 +150,54 @@ export class FileOverlay {
       throw new Error('Overlay paths must be relative POSIX paths without traversal');
     return posix.normalize(path);
   }
-  read(path: string): Buffer {
-    const value = this.files.get(this.path(path));
+  #read(path: string): Buffer {
+    const value = this.#files.get(this.#path(path));
     if (!value)
       throw Object.assign(new Error('Overlay file not found: ' + path), { code: 'ENOENT' });
     return Buffer.from(value);
   }
-  write(path: string, value: Uint8Array | string) {
-    this.files.set(this.path(path), Buffer.from(value));
+  #write(path: string, value: Uint8Array | string) {
+    this.#files.set(this.#path(path), Buffer.from(value));
   }
-  remove(path: string) {
-    if (!this.files.delete(this.path(path)))
+  #remove(path: string) {
+    if (!this.#files.delete(this.#path(path)))
       throw Object.assign(new Error('Overlay file not found: ' + path), { code: 'ENOENT' });
   }
-  list() {
-    return [...this.files.keys()].sort();
+  #list() {
+    return [...this.#files.keys()].sort();
   }
-  snapshot() {
-    return Object.fromEntries([...this.files].map(([path, value]) => [path, encodeBinary(value)]));
+  #snapshot() {
+    return Object.fromEntries([...this.#files].map(([path, value]) => [path, encodeBinary(value)]));
   }
   /** Apply only AFTER the wrapped write matched. Changed writes leave the tape and never modify the overlay. */
   bind(session: BoundarySession, name = 'overlay') {
     const read = session.wrapFs(name + '.read', ({ path }: { path: string }) =>
-      encodeBinary(this.read(path)),
+      encodeBinary(this.#read(path)),
     );
     const write = session.wrapFs(
       name + '.write',
       (_input: { path: string; data: ReturnType<typeof encodeBinary> }) => null,
     );
     const remove = session.wrapFs(name + '.remove', ({ path }: { path: string }) => {
-      this.read(path);
+      this.#read(path);
       return null;
     });
+    const list = session.wrapFs(name + '.list', () => this.#list());
+    const snapshot = session.wrapFs(name + '.snapshot', () => this.#snapshot());
     return {
-      read: async (path: string) => decodeBinary(await read({ path: this.path(path) })),
+      list: () => list(null),
+      snapshot: () => snapshot(null),
+      read: async (path: string) => decodeBinary(await read({ path: this.#path(path) })),
       write: async (path: string, data: Uint8Array | string) => {
-        path = this.path(path);
+        path = this.#path(path);
         const bytes = Buffer.from(data);
         await write({ path, data: encodeBinary(bytes) });
-        this.write(path, bytes);
+        this.#write(path, bytes);
       },
       remove: async (path: string) => {
-        path = this.path(path);
+        path = this.#path(path);
         await remove({ path });
-        this.remove(path);
+        this.#remove(path);
       },
     };
   }
@@ -225,7 +229,11 @@ export async function* streamBytes<I extends Json>(
   options: StreamOptions = {},
 ) {
   const encoded = async function* (request: I) {
-    for await (const chunk of source(request)) yield encodeBinary(chunk);
+    for await (const chunk of source(request)) {
+      if (!(chunk instanceof Uint8Array))
+        throw new TypeError('Byte stream chunks must be Uint8Array');
+      yield encodeBinary(chunk);
+    }
   };
   for await (const chunk of streamBoundary(session, kind, name, input, encoded, options))
     yield decodeBinary(chunk);

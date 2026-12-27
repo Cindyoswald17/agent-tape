@@ -1,3 +1,4 @@
+import { checkLandingContract } from './docs-policy.mjs';
 import { readdir, readFile, access } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 const directories = ['docs', 'packages', '.github'];
@@ -20,6 +21,7 @@ async function walk(directory) {
 for (const directory of directories) await walk(directory);
 for (const file of files) {
   const content = await readFile(file, 'utf8');
+  checkLandingContract(file, content);
   for (const match of content.matchAll(/\]\(([^)\s]+)\)/g)) {
     const target = match[1].split('#')[0];
     if (!target || /^(?:[a-z]+:|\/)/i.test(target)) continue;
@@ -30,4 +32,6 @@ for (const file of files) {
     }
   }
 }
-console.log(`Checked local links in ${files.length} Markdown documents.`);
+console.log(
+  `Checked release/storage claims and local links in ${files.length} Markdown documents.`,
+);

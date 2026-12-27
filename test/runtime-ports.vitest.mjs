@@ -81,7 +81,6 @@ it('virtual writes are applied after matching, stay isolated, and reject travers
     const overlay = new FileOverlay({ file: 'old' }),
       fs = overlay.bind(s);
     await fs.write('file', 'new');
-    expect(overlay.read('file').toString()).toBe('new');
     expect((await fs.read('file')).toString()).toBe('new');
     throw Error('baseline');
   };
@@ -96,7 +95,9 @@ it('virtual writes are applied after matching, stay isolated, and reject travers
     } catch {}
   };
   expect((await verify(tape, run, changed)).verdict).toBe('cannot_judge');
-  expect(overlay.read('file').toString()).toBe('old');
+  expect(Object.getOwnPropertyNames(overlay)).toEqual([]);
+  for (const method of ['read', 'write', 'remove', 'list', 'snapshot'])
+    expect(overlay[method]).toBeUndefined();
 });
 it('byte streams preserve arbitrary chunk boundaries, errors and cancellation with no transport access in replay', async () => {
   let opened = 0,
@@ -211,15 +212,85 @@ it('stream limits close live iterators and replay reproduces the failure', async
   expect((await verify(tape, baseline, baseline)).verdict).toBe('still_failing');
   expect(closed).toBe(1);
 });
-it('overlay snapshots and reads return copies and never accept directory or traversal names', () => {
+it('bound overlay observations return copies and reject directory or traversal names', async () => {
   const bytes = Buffer.from('original');
-  const fs = new FileOverlay({ file: bytes });
+  const overlay = new FileOverlay({ file: bytes });
   bytes.fill(0);
-  const read = fs.read('file');
-  read.fill(0);
-  expect(fs.read('file').toString()).toBe('original');
+  const tape = await record(async (s) => {
+    const fs = overlay.bind(s);
+    const read = await fs.read('file');
+    read.fill(0);
+    expect((await fs.read('file')).toString()).toBe('original');
+    const snapshot = await fs.snapshot();
+    snapshot.file = null;
+    expect((await fs.snapshot()).file).not.toBeNull();
+    expect(await fs.list()).toEqual(['file']);
+  });
+  expect(tape.calls.map((c) => c.name)).toEqual([
+    'overlay.read',
+    'overlay.read',
+    'overlay.snapshot',
+    'overlay.snapshot',
+    'overlay.list',
+  ]);
   for (const name of ['.', './', 'dir/', '../x', '/absolute', 'a\\b'])
-    expect(() => fs.write(name, 'x')).toThrow();
+    expect(() => new FileOverlay({ [name]: 'x' })).toThrow();
+});
+it.each(['list', 'snapshot'])(
+  'extra overlay %s observations cannot turn a failure into fixed',
+  async (method) => {
+    const baseline = async (s) => {
+      await new FileOverlay({ file: 'old' }).bind(s).read('file');
+      throw Error('broken');
+    };
+    const tape = await record(baseline);
+    const candidate = async (s) => {
+      const fs = new FileOverlay({ file: 'changed' }).bind(s);
+      await fs.read('file');
+      try {
+        if (await fs[method]()) return;
+      } catch {}
+    };
+    expect(await verify(tape, baseline, candidate)).toMatchObject({
+      verdict: 'cannot_judge',
+      callName: 'overlay.' + method,
+    });
+  },
+);
+it.each(['list', 'snapshot'])(
+  'recorded overlay %s observations remain frozen despite changed initial files',
+  async (method) => {
+    const baseline = async (s) => {
+      const result = await new FileOverlay({ file: 'old' }).bind(s)[method]();
+      if (Object.keys(result).length) throw Error('broken');
+    };
+    const candidate = async (s) => {
+      const result = await new FileOverlay().bind(s)[method]();
+      if (Object.keys(result).length) throw Error('broken');
+    };
+    expect((await verify(await record(baseline), baseline, candidate)).verdict).toBe(
+      'still_failing',
+    );
+  },
+);
+it('byte streams reject non-Uint8Array chunks rather than silently converting them', async () => {
+  const baseline = async (s) => {
+    for await (const chunk of streamBytes(
+      s,
+      'tool',
+      'bytes',
+      null,
+      async function* () {
+        yield 'not bytes';
+      },
+      { clock: () => 0 },
+    ))
+      void chunk;
+  };
+  const tape = await record(baseline);
+  expect(tape.calls[0].outcome.error.message).toMatch(/Uint8Array/);
+  expect(tape.result.failure.errorClass).toBe('TypeError');
+  expect((await verify(tape, baseline, baseline)).verdict).toBe('still_failing');
 });
 it('source mutation cannot change the recorded stream request between pulls', async () => {
   let live = 0;
