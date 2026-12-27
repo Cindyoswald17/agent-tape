@@ -940,3 +940,10 @@ export {
   type FileOrchestration,
   type FileRun,
 } from './file-session.js';
+export {
+  parallelCalls,
+  streamLlm,
+  streamBytes,
+  FileOverlay,
+  type StreamOptions,
+} from './runtime-ports.js';

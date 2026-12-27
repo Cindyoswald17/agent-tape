@@ -59,3 +59,7 @@ See the [published v0.2.0 upgrade contract](upgrade-0.2.md) for APIs and command
 ## Unreleased file-backed SDK
 
 See [file-backed replay and recovery](file-replay.md) for `recordFile`, `verifyFile`, `FileSession` and inspection-only `recoverJournal`. These APIs require a source build and are not part of npm v0.2.0.
+
+## Unreleased runtime ports
+
+See [explicit runtime ports](runtime-ports.md) for grouped concurrency, pull-based JSON/byte streams and the isolated `FileOverlay`. These source-only APIs retain strict boundary matching and require explicit integration.
