@@ -1,6 +1,6 @@
-# Explicit runtime ports (unreleased source)
+# Explicit runtime ports (v0.3.0 SDK)
 
-These helpers require a source build; npm v0.2.0 does not export them. They wrap existing I/O and do not own an agent loop, install provider SDKs, or create a sandbox.
+These helpers require v0.3.0; npm v0.2.0 does not export them. Check the registry before upgrading, or build the matching source tag. They wrap existing I/O and do not own an agent loop, install provider SDKs, or create a sandbox.
 
 ## Independent parallel work
 

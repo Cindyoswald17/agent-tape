@@ -1,6 +1,6 @@
-# File-backed replay and recovery (unreleased source)
+# File-backed replay and recovery (v0.3.0 SDK)
 
-These SDK APIs are not in npm v0.2.0. Build this source branch before use. The existing in-memory Session and CLI commands keep their current behavior.
+These SDK APIs require v0.3.0. Check the registry version before installing, or build the matching source tag. The existing in-memory Session and CLI commands keep their current behavior.
 
 `recordFile(path, orchestration, options?)` writes each completed boundary to a private `.tape.jsonl.journal` and fsyncs it before returning. Normal completion, including a recorded application failure, atomically publishes a sealed tape. Storage/protocol failure retains the journal and refuses publication. Existing destinations are rejected before user callbacks. Per-call durability adds I/O latency.
 

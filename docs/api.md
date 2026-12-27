@@ -56,10 +56,10 @@ Limits: `MAX_TAPE_BYTES` = 64 MiB for in-memory string APIs and the default mate
 
 See the [published v0.2.0 upgrade contract](upgrade-0.2.md) for APIs and commands, legacy compatibility, streaming limits, redaction restrictions and remaining design work.
 
-## Unreleased file-backed SDK
+## v0.3.0 file-backed SDK
 
-See [file-backed replay and recovery](file-replay.md) for `recordFile`, `verifyFile`, `FileSession` and inspection-only `recoverJournal`. These APIs require a source build and are not part of npm v0.2.0.
+See [file-backed replay and recovery](file-replay.md) for `recordFile`, `verifyFile`, `FileSession` and inspection-only `recoverJournal`. These APIs require v0.3.0 or its source build; check registry availability before upgrading.
 
-## Unreleased runtime ports
+## v0.3.0 runtime ports
 
-See [explicit runtime ports](runtime-ports.md) for grouped concurrency, pull-based JSON/byte streams and the isolated `FileOverlay`. These source-only APIs retain strict boundary matching and require explicit integration.
+See [explicit runtime ports](runtime-ports.md) for grouped concurrency, pull-based JSON/byte streams and the isolated `FileOverlay`. These v0.3.0 APIs retain strict boundary matching and require explicit integration.

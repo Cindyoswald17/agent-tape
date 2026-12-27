@@ -4,7 +4,15 @@ The repository uses one version for root, @agent-tape/core and @agent-tape/cli, 
 
 ## Current release status
 
-As of 2026-12-27, v0.2.0 is published on GitHub and npm for both packages. See the [GitHub release evidence](https://github.com/waqas-rashid1/agent-tape/releases/tag/v0.2.0). The owner configured both packages to trust waqas-rashid1/agent-tape, workflow publish.yml, environment npm. Source changes after that release are unreleased until a new version completes the gates below.
+Check publication state independently for both packages:
+
+```sh
+npm view @agent-tape/core version
+npm view @agent-tape/cli version
+gh release view --repo waqas-rashid1/agent-tape
+```
+
+The owner configured both packages to trust waqas-rashid1/agent-tape, workflow publish.yml, environment npm. The source version may be newer than npm. A GitHub Release or version bump is not proof of registry publication; consult the release evidence and verify matching registry versions before upgrading.
 
 ## Maintainer preparation
 
@@ -59,4 +67,4 @@ Preserve affected tapes and exact versions privately. Disable an unsafe release 
 
 ## Verified publication
 
-Both registry packages report v0.2.0. Historical publication evidence is retained in [GitHub Releases](https://github.com/waqas-rashid1/agent-tape/releases). A merged PR or a passing package test does not publish a new npm version.
+Publication evidence is retained in [GitHub Releases](https://github.com/waqas-rashid1/agent-tape/releases). A merged PR or a passing package test does not publish a new npm version.

@@ -48,7 +48,7 @@ npx --no-install agenttape --version
 
 Replace filenames with the release you downloaded. Tarballs include compiled ESM, declarations, source, licenses and package READMEs. No postinstall or build script runs in your application. Version 0.2.0 is also published on npm and has passed fresh installation, CLI, declaration and replay checks.
 
-The equivalent registry install is `npm install --save-exact @agent-tape/core@0.2.0 @agent-tape/cli@0.2.0`. Pin versions and commit your lockfile for CI. See [release operations](releasing.md) for first-time npm setup.
+To install the current registry release, use `npm install --save-exact @agent-tape/core @agent-tape/cli`. Check `npm view @agent-tape/core version` and `npm view @agent-tape/cli version` first; use matching versions. Pin versions and commit your lockfile for CI. See [release operations](releasing.md) for first-time npm setup.
 
 ## Integrate your agent
 

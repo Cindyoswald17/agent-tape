@@ -22,7 +22,7 @@ Sequential, awaited JSON boundaries on Node 22/24; frozen replay; strict matchin
 - [x] Verify public npm installation, CLI, TypeScript declarations and replay verdicts for 0.1.0.
 - [x] Publish through GitHub OIDC and verify registry signatures and provenance attestations.
 
-Public registry versions verified on 2026-12-27: core and CLI are both v0.2.0. See [release evidence](https://github.com/waqas-rashid1/agent-tape/releases/tag/v0.2.0). Changes merged after that release require a new release before they are available from npm.
+Check both registry versions and [release evidence](https://github.com/waqas-rashid1/agent-tape/releases) using the [release guide](docs/releasing.md). Source changes need a completed publication before they are available from npm.
 
 ## Next contributions
 
@@ -34,6 +34,6 @@ Public registry versions verified on 2026-12-27: core and CLI are both v0.2.0. S
 
 ## Design work before broader support
 
-The published v0.2.0 release includes streaming file integrity/diff, optional sidecars, archives, collected-stream helpers, diagnostics and onboarding. See [the upgrade contract](docs/upgrade-0.2.md). The v0.3.0 source candidate provides file-backed SDK replay, inspection-only journal recovery, explicit parallel groups, pull-based JSON/byte streams and a virtual filesystem port. See [candidate notes](docs/releases/v0.3.0.md). Arbitrary wrapper interleaving, hidden transport framing, effect resumption and host filesystem interception remain outside that contract; do not silently relax these limits.
+The published v0.2.0 release includes streaming file integrity/diff, optional sidecars, archives, collected-stream helpers, diagnostics and onboarding. See [the upgrade contract](docs/upgrade-0.2.md). The v0.3.0 SDK provides file-backed SDK replay, inspection-only journal recovery, explicit parallel groups, pull-based JSON/byte streams and a virtual filesystem port. See [release notes](docs/releases/v0.3.0.md). Arbitrary wrapper interleaving, hidden transport framing, effect resumption and host filesystem interception remain outside that contract; do not silently relax these limits.
 
 The 90-day non-goals in README continue to apply. No dashboard, durable runtime, cloud sandbox, gateway, memory service or full eval product is planned in this phase.
