@@ -1,6 +1,6 @@
 # File-backed replay and recovery (v0.3.0 SDK)
 
-These SDK APIs are published in v0.3.0. In-memory `record()` has no journal; `Session` and the published CLI retain their materialized behavior. The [unreleased source follow-up](upgrade-0.3.md) adds explicit file-backed CLI commands.
+These SDK APIs are published in v0.3.0. In-memory `record()` has no journal; `Session` and the published CLI retain their materialized behavior. The [v0.4.0 follow-up](upgrade-0.3.md) adds explicit file-backed CLI commands.
 
 `recordFile(path, orchestration, options?)` writes each completed boundary to a private `.tape.jsonl.journal` and fsyncs it before returning. Normal completion, including a recorded application failure, atomically publishes a sealed tape. Storage/protocol failure retains the journal and refuses publication. Existing destinations are rejected before user callbacks. Per-call durability adds I/O latency.
 
@@ -37,4 +37,4 @@ A [70 MiB local sample](benchmarks/file-replay-70mib.json) verified 2240 calls w
 
 A leftover `PATH.journal` blocks capture without overwriting evidence. Source errors name the journal and `agenttape recover JOURNAL NEW_OUTPUT.tape.jsonl`. With published v0.3.0, call `await recoverJournal('PATH.journal', 'inspection.tape.jsonl')` after importing it from `@agent-tape/core`. Recovery retains the original journal. Use a new recording path or explicitly move the inspected journal aside; do not delete it automatically.
 
-After building source, `record AGENT TAPE --file-backed` uses `recordFile()`. `verify TAPE BASELINE CANDIDATE --file-backed` uses `prepareTape`, `FileSession` and the same verdict judges as `verifyFile()` while retaining separate workers and deadlines. Baseline is always full; candidate may be full or partial. Incomplete/scrubbed evidence is refused before module import. Default limits are 512 MiB decoded evidence and 64 MiB per record; CLI flags do not override them. There is no file-backed CLI replay/counterfactual command. Compact summaries are never used as TraceDiff input. These commands are unreleased, not in the 0.3.0 npm tarballs.
+After building source, `record AGENT TAPE --file-backed` uses `recordFile()`. `verify TAPE BASELINE CANDIDATE --file-backed` uses `prepareTape`, `FileSession` and the same verdict judges as `verifyFile()` while retaining separate workers and deadlines. Baseline is always full; candidate may be full or partial. Incomplete/scrubbed evidence is refused before module import. Default limits are 512 MiB decoded evidence and 64 MiB per record; CLI flags do not override them. There is no file-backed CLI replay/counterfactual command. Compact summaries are never used as TraceDiff input. These commands require v0.4.0; they are not in the 0.3.0 npm tarballs.

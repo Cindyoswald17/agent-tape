@@ -41,7 +41,7 @@ Options: `maxChunks` defaults to 10000; `maxBytes` defaults to 16 MiB of canonic
 
 Published v0.3.0 `new FileOverlay(initialFiles)` exposes direct read/write/remove/list/snapshot methods and bound read/write/remove ports. Direct observation is unrecorded: do not branch on instance methods during replay.
 
-The unreleased source follow-up removes all direct instance access, using JavaScript private state; only `bind(session)` is public. Its asynchronous `read`, `write`, `remove`, `list` and `snapshot` ports are filesystem boundaries. `list()` returns sorted paths; `snapshot()` returns binary envelopes keyed by path. Extra observations leave the tape and remain violations even if caught. Previously unrecorded observations require new capture; there is no silent tape migration.
+The v0.4.0 follow-up removes all direct instance access, using JavaScript private state; only `bind(session)` is public. Its asynchronous `read`, `write`, `remove`, `list` and `snapshot` ports are filesystem boundaries. `list()` returns sorted paths; `snapshot()` returns binary envelopes keyed by path. Extra observations leave the tape and remain violations even if caught. Previously unrecorded observations require new capture; there is no silent tape migration.
 
 Paths are relative POSIX file paths; absolute paths, traversal and directory names are rejected. Reads and writes copy bytes. Writes apply only after successful boundary matching. See [migration](upgrade-0.3.md).
 

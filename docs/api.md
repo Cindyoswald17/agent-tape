@@ -58,12 +58,12 @@ See the [storage and inspection compatibility guide](upgrade-0.2.md) for APIs an
 
 ## v0.3.0 file-backed SDK
 
-See [file-backed replay and recovery](file-replay.md) for `recordFile`, `verifyFile`, `FileSession` and inspection-only `recoverJournal`. These APIs are published in v0.3.0. SDK verification is in-process; the unreleased source CLI adds isolated-worker `--file-backed` verification using the same file session and verdict primitives.
+See [file-backed replay and recovery](file-replay.md) for `recordFile`, `verifyFile`, `FileSession` and inspection-only `recoverJournal`. These APIs are published in v0.3.0. SDK verification is in-process; the v0.4.0 CLI adds isolated-worker `--file-backed` verification using the same file session and verdict primitives.
 
 ## v0.3.0 runtime ports
 
 See [explicit runtime ports](runtime-ports.md) for grouped concurrency, pull-based JSON/byte streams and the isolated `FileOverlay`. These v0.3.0 APIs retain strict boundary matching and require explicit integration.
 
-## Unreleased overlay migration
+## v0.4.0 overlay migration
 
 Source removes public unbound `FileOverlay` read/write/remove/list/snapshot methods. Construct initial files, then use `overlay.bind(session)`; all five bound operations are asynchronous filesystem boundaries. `list()` returns sorted paths; `snapshot()` returns path-to-binary-envelope entries. Additional observations are unknown calls, even if caught, and cannot certify fixed. No host filesystem interception is provided. See [migration](upgrade-0.3.md).

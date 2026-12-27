@@ -41,7 +41,7 @@ Tapes may contain prompts, code, environment values, tool output and secrets. Re
 
 In-memory `record()` and the published v0.3.0 CLI have no journal. SDK `recordFile()` journals completed calls; recovery yields an incomplete inspection copy, never fix evidence. If capture dies, classify missing or recovered evidence as unverifiable. Never infer fixed from an absent tape.
 
-## File-backed CI (unreleased source follow-up)
+## File-backed CI (v0.4.0 follow-up)
 
 The source CLI adds `record AGENT TAPE --file-backed` and `verify TAPE BASELINE CANDIDATE --file-backed --match strict`. Keep the baseline and candidate in separate build directories as above. Both CLI paths use independent workers, reproduce the baseline first and keep violations even if caught. File-backed verify rejects incomplete/scrubbed evidence before importing modules. Its default decoded limit is 512 MiB with a 64 MiB per-record cap; the default in-memory CLI still refuses materialized evidence above 64 MiB.
 

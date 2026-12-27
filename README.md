@@ -21,7 +21,7 @@ AgentTape records a coding-agent run into a portable, sealed `.tape.jsonl` file.
 
 **Status:** pre-1.0, with a deliberately bounded contract: sequential, awaited JSON boundaries on Node.js 22/24, plus explicit adapters for grouped work. [Check published versions](https://www.npmjs.com/package/@agent-tape/core) and review the [limits](#limits-you-should-know) before adopting. Source may be ahead of npm; [release notes](https://github.com/waqas-rashid1/agent-tape/releases) identify each release's capabilities.
 
-Both packages are published as **v0.3.0**. See the [verified release](https://github.com/waqas-rashid1/agent-tape/releases/tag/v0.3.0), [file-backed SDK](docs/file-replay.md) and [runtime ports](docs/runtime-ports.md). The opt-in file-backed CLI and overlay API corrections described in [the source follow-up](docs/upgrade-0.3.md) are unreleased; installing 0.3.0 does not include them.
+**v0.4.0** adds opt-in file-backed CLI recording/verification and recorded overlay observations. See [release notes](docs/releases/v0.4.0.md), [migration from 0.3.0](docs/upgrade-0.3.md), [file-backed replay](docs/file-replay.md) and [runtime ports](docs/runtime-ports.md). Check registry availability and [release evidence](https://github.com/waqas-rashid1/agent-tape/releases/tag/v0.4.0) before installing; a source version alone does not prove publication.
 
 ## Try it in three steps
 
@@ -175,10 +175,10 @@ CLI exit codes are **0** for a successful operation/fix, **1** for failure/diffe
 
 ## Add it to your workflow
 
-AgentTape is a local library/CLI. Install it in your application or CI runner; there is no server to deploy. Install the published packages in your Node.js 22/24 project:
+AgentTape is a local library/CLI. Install it in your application or CI runner; there is no server to deploy. Install matching registry packages in your Node.js 22/24 project (v0.4.0 or newer for the new CLI/overlay contract):
 
 ```sh
-npm install --save-exact @agent-tape/core@0.3.0 @agent-tape/cli@0.3.0
+npm install --save-exact @agent-tape/core@0.4.0 @agent-tape/cli@0.4.0
 npx agenttape --version
 ```
 
@@ -206,9 +206,9 @@ Built for TypeScript/Node coding agents that edit repositories, run tests and ca
 - Outer boundaries must be sequential and awaited. Use `parallelCalls` for explicitly grouped independent work; arbitrary interleaving and nested wrappers fail closed. Callers remain responsible for awaiting completed promises.
 - Boundaries accept lossless JSON. Use binary envelopes or `streamBytes`, JSON chunks through `streamLlm`, and return shell stdout/stderr/exit status explicitly. Live capture preserves original exceptions; replay restores supported built-in errors and enumerable JSON error fields such as code. Custom prototypes, stacks and cause chains are not restored.
 - Frozen writes do not modify your filesystem. Subsequent reads must also be wrapped.
-- In-memory `record()` has no journal and buffers the run; `Session` retains its source tape. Published CLI record/replay/verify uses this path with a 64 MiB materialized reader cap.
+- In-memory `record()` has no journal and buffers the run; `Session` retains its source tape. CLI record/replay/verify uses this path by default with a 64 MiB materialized reader cap.
 - Published SDK `recordFile()` journals completed calls; `verifyFile()` replays from disk. Recovery is inspection-only and cannot certify a fix. File APIs default to 512 MiB decoded evidence, 64 MiB per record, 100000 calls and JSON depth 100. Memory still depends on the largest record and user-retained data.
-- The unreleased source CLI adds explicit `record --file-backed`, `verify --file-backed` and `recover`; the in-memory default is unchanged. Compact file-run summaries are not TraceDiff tapes. See [storage paths and migration](docs/upgrade-0.3.md).
+- The v0.4.0 CLI adds explicit `record --file-backed`, `verify --file-backed` and `recover`; the in-memory default is unchanged. Compact file-run summaries are not TraceDiff tapes. See [storage paths and migration](docs/upgrade-0.3.md).
 - File publication is atomic and exclusive and requires a filesystem with hard-link support. POSIX tapes are created with mode 0600.
 - CLI runs have a 60-second deadline and 1 MiB log quota. Child-process descendants need runner/container limits. SDK verification is in-process and has no built-in timeout.
 - SHA-256 seals detect changes; they do not establish authenticity. Snapshot IDs are metadata, not restored environments.

@@ -4,7 +4,7 @@ AgentTape prioritizes coding-agent I/O fidelity, sealed portability, TraceDiff a
 
 ## Supported contract
 
-Published v0.3.0 supports sequential, awaited JSON boundaries on Node 22/24 and explicitly grouped parallel tasks, JSON/byte pull streams and a virtual filesystem port. Strict matching stays default. In-memory `record()` has no journal; SDK `recordFile()` journals completed calls and `verifyFile()` replays from disk. Recovery is inspection-only. Published CLI capture/verification is still in-memory (64 MiB materialized reader cap); opt-in file-backed CLI support and recorded overlay observations are an [unreleased source follow-up](docs/upgrade-0.3.md). Deployment means installing packages in a Node application or CI runner. AgentTape is not a sandbox, and frozen replay does not retest changed repository code.
+Published v0.3.0 supports sequential, awaited JSON boundaries on Node 22/24 and explicitly grouped parallel tasks, JSON/byte pull streams and a virtual filesystem port. Strict matching stays default. In-memory `record()` has no journal; SDK `recordFile()` journals completed calls and `verifyFile()` replays from disk. Recovery is inspection-only. Published CLI capture/verification is still in-memory (64 MiB materialized reader cap); opt-in file-backed CLI support and recorded overlay observations are an [v0.4.0 follow-up](docs/upgrade-0.3.md). Deployment means installing packages in a Node application or CI runner. AgentTape is not a sandbox, and frozen replay does not retest changed repository code.
 
 ## Release gates
 

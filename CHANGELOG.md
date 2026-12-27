@@ -4,6 +4,8 @@ All notable changes are documented here, following Keep a Changelog and Semantic
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-27
+
 ### Fixed
 
 - Close unrecorded overlay observations: direct instance read/write/remove/list/snapshot are removed; bound asynchronous list/snapshot join recorded filesystem ports. Migrate callers and recapture runs that used unrecorded observations.

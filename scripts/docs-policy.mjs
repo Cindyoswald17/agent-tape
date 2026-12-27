@@ -14,7 +14,7 @@ export function checkLandingContract(file, content) {
       )
     )
       throw new Error(
-        `Stale published version in ${file}: describe published 0.3.0 separately from source-only changes`,
+        `Stale published version in ${file}: distinguish historical releases from the current release and verified publication`,
       );
     if (
       /\b(?:there is no|no)\s+(?:crash[- ](?:recovery[- ]?)?\s*)?journal\b/i.test(paragraph) &&

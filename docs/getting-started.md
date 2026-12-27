@@ -42,13 +42,13 @@ Once a GitHub Release exists, download **both matching tarballs** and `SHA256SUM
 
 ```sh
 npm init -y
-npm install --ignore-scripts ./agent-tape-core-0.3.0.tgz ./agent-tape-cli-0.3.0.tgz
+npm install --ignore-scripts ./agent-tape-core-0.4.0.tgz ./agent-tape-cli-0.4.0.tgz
 npx --no-install agenttape --version
 ```
 
 Replace filenames with the release you downloaded. Tarballs include compiled ESM, declarations, source, licenses and package READMEs. No postinstall or build script runs in your application. Version 0.3.0 is also published on npm and has passed fresh installation, CLI, declaration and replay checks.
 
-To install the current registry release, use `npm install --save-exact @agent-tape/core@0.3.0 @agent-tape/cli@0.3.0`. Check `npm view @agent-tape/core version` and `npm view @agent-tape/cli version` first; use matching versions. Pin versions and commit your lockfile for CI. See [release operations](releasing.md) for first-time npm setup.
+For the current registry release (v0.4.0 or newer is required for file-backed CLI commands), use `npm install --save-exact @agent-tape/core @agent-tape/cli`. Check `npm view @agent-tape/core version` and `npm view @agent-tape/cli version` first; use matching versions. Pin versions and commit your lockfile for CI. See [release operations](releasing.md) for first-time npm setup.
 
 ## Integrate your agent
 
@@ -56,7 +56,7 @@ An agent module exports `async function run(session)`. Put every external effect
 
 The CLI runs baseline and candidate in separate processes with a 60-second deadline each. `--timeout-ms` accepts 1–3600000. This is process isolation for module state, not a sandbox; both processes retain your permissions and environment. Use a container or restricted runner for untrusted projects. Avoid top-level module side effects.
 
-## Five-minute onboarding (published v0.3.0)
+## Five-minute onboarding
 
 After building this branch, run:
 
@@ -76,7 +76,7 @@ Use `verify TAPE` for integrity only. Use `diff A B --html report.html` for offl
 
 Published v0.3.0 CLI and SDK `record()` use in-memory capture with no journal; the CLI materialized reader refuses tapes above 64 MiB. For larger recordings, the published SDK provides [recordFile and verifyFile](file-replay.md): completed calls are journaled, then sealed on completion. Recovery yields incomplete inspection evidence only.
 
-The [unreleased source follow-up](upgrade-0.3.md) adds explicit CLI access after `npm run build`:
+The [v0.4.0 follow-up](upgrade-0.3.md) adds explicit CLI access. Install matching v0.4.0 packages or build source with `npm run build`:
 
 ```sh
 npx --no-install agenttape record examples/agent.mjs disk.tape.jsonl --file-backed

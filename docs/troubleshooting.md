@@ -26,7 +26,7 @@ AgentTape never overwrites an existing tape, including a symlink at that path. P
 
 ## Large tape, invalid JSON or encoding
 
-The published v0.3.0 CLI and default materialized reader refuse tapes above 64 MiB. Published SDK file-backed APIs allow 512 MiB decoded evidence by default, 64 MiB per record, 100000 calls and JSON depth 100. The unreleased CLI adds opt-in `--file-backed` for record/verify with those disk limits. Use valid UTF-8. Encode binary as base64 and return null for void. Never use Date, Buffer, sparse arrays, cycles, getters or hidden properties as boundary values. Use published `streamLlm`/`streamBytes` for explicit pull boundaries; hidden transport framing is not intercepted. `streamBytes` expects Uint8Array chunks, not strings. Bound provider/tool output before returning it.
+The published v0.3.0 CLI and default materialized reader refuse tapes above 64 MiB. Published SDK file-backed APIs allow 512 MiB decoded evidence by default, 64 MiB per record, 100000 calls and JSON depth 100. The v0.4.0 CLI adds opt-in `--file-backed` for record/verify with those disk limits. Use valid UTF-8. Encode binary as base64 and return null for void. Never use Date, Buffer, sparse arrays, cycles, getters or hidden properties as boundary values. Use published `streamLlm`/`streamBytes` for explicit pull boundaries; hidden transport framing is not intercepted. `streamBytes` expects Uint8Array chunks, not strings. Bound provider/tool output before returning it.
 
 ## Timeout or unexpectedly terminated worker
 
@@ -46,10 +46,10 @@ See the [storage and inspection compatibility guide](upgrade-0.2.md) for APIs an
 
 ## Leftover journal blocks retry
 
-In-memory `record()` has no journal. SDK `recordFile()` uses exclusive creation of `PATH.journal`; a crash or failed final publication can leave it behind. Do not overwrite or silently delete it. The unreleased source error names the exact journal and an inspection recovery command:
+In-memory `record()` has no journal. SDK `recordFile()` uses exclusive creation of `PATH.journal`; a crash or failed final publication can leave it behind. Do not overwrite or silently delete it. The v0.4.0 error names the exact journal and an inspection recovery command:
 
 ```sh
-# Source CLI only; choose a new output path.
+# v0.4.0 CLI; choose a new output path.
 npx --no-install agenttape recover failure.tape.jsonl.journal inspection.tape.jsonl
 ```
 

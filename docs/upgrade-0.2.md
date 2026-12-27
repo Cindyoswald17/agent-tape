@@ -1,6 +1,6 @@
 # v0.2.0 upgrade contract
 
-This document describes features introduced in v0.2.0 and retained in published v0.3.0. The current storage/port contract is in [file-backed replay](file-replay.md) and [runtime ports](runtime-ports.md); see [the unreleased follow-up](upgrade-0.3.md) for source-only CLI/overlay changes. v0.2.0 extended the previous release. See the [release notes](releases/v0.2.0.md) for installation and publication verification. Existing v1 tapes retain their hashes, normalization and replay semantics.
+This document describes features introduced in v0.2.0 and retained in published v0.3.0. The current storage/port contract is in [file-backed replay](file-replay.md) and [runtime ports](runtime-ports.md); see [the v0.4.0 follow-up](upgrade-0.3.md) for source-only CLI/overlay changes. v0.2.0 extended the previous release. See the [release notes](releases/v0.2.0.md) for installation and publication verification. Existing v1 tapes retain their hashes, normalization and replay semantics.
 
 ## Streaming and storage
 
@@ -8,7 +8,7 @@ This document describes features introduced in v0.2.0 and retained in published 
 
 `writeTapeRecords(path, iterable, options)` accepts synchronous or asynchronous record sources and publishes atomically after schema validation and fsync. `writeTape(path, tape, options)` delegates to it. Memory overhead is bounded by the largest record plus fixed buffers, except where the caller retains records. Stream operations default to 512 MiB decoded data, 64 MiB per record and 100000 calls. Override limits explicitly through `TapeIOOptions`; do not disable limits for untrusted artifacts.
 
-`readTape` now parses incrementally but returns a materialized Tape and retains a 64 MiB default cap; explicit `maxBytes` can raise it. Session recording/replay and worker IPC still retain tapes in memory. They are **not O(1)-memory replay APIs**. For larger evidence, published v0.3.0 SDK `verifyFile()` provides disk-backed replay; default CLI verification remains materialized. The unreleased CLI adds explicit `--file-backed` record/verify. In-memory `record()` has no journal, while `recordFile()` journals completed calls and recovery is inspection-only.
+`readTape` now parses incrementally but returns a materialized Tape and retains a 64 MiB default cap; explicit `maxBytes` can raise it. Session recording/replay and worker IPC still retain tapes in memory. They are **not O(1)-memory replay APIs**. For larger evidence, published v0.3.0 SDK `verifyFile()` provides disk-backed replay; default CLI verification remains materialized. The v0.4.0 CLI adds explicit `--file-backed` record/verify. In-memory `record()` has no journal, while `recordFile()` journals completed calls and recovery is inspection-only.
 
 Replay already uses a contiguous cursor (`calls[seq]`), an O(1) lookup. A key-based search would add memory and could hide reordered calls. Exact order and FIFO handling of identical repeated calls remain mandatory.
 
