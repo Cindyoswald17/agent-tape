@@ -94,7 +94,7 @@ function streamBoundary<I extends Json, T extends Json>(
     const next = session.wrap(kind, name + '.next', async () => {
       if (!iterator) {
         start = clock();
-        iterator = source(request)[Symbol.asyncIterator]();
+        iterator = source(JSON.parse(canonical(request)) as I)[Symbol.asyncIterator]();
       }
       const chunk = await iterator.next();
       const elapsedMs = clock() - start!;
