@@ -1,20 +1,22 @@
 import { fork } from 'node:child_process';
 import { resolve } from 'node:path';
-import type { Mode, Profile, Tape, Run, Outcome } from '@agent-tape/core';
+import type { Mode, Profile, Tape, Run, Outcome, FileRun, TapeIOOptions } from '@agent-tape/core';
 
-interface Request {
+export interface Request {
   module: string;
   mode: Mode;
   profile: Profile;
   agentName?: string;
   tape?: Tape;
   overrides?: Record<number, Outcome>;
+  filePath?: string;
+  fileOptions?: TapeIOOptions;
 }
 interface Response {
   ok: boolean;
   error?: string;
   tape?: Tape;
-  run?: Run;
+  run?: Run | FileRun;
 }
 /** A fresh process per orchestration. This isolates module state, not permissions or the filesystem. */
 export function execute(request: Request, timeoutMs: number): Promise<Response> {

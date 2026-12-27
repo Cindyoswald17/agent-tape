@@ -94,6 +94,7 @@ export class FileSession implements BoundarySession {
     profile: Profile,
     private next?: () => Promise<Call | undefined>,
     private append?: (call: Call) => Promise<void>,
+    private finish?: () => Promise<void>,
   ) {
     this.mode = mode;
     this.profile = profile;
@@ -107,13 +108,29 @@ export class FileSession implements BoundarySession {
     if (options.profile !== undefined && !['strict', 'structural'].includes(options.profile))
       throw new Error('Invalid match profile');
     const evidence = await prepareTape(path, options);
-    const records = iterateTape(evidence.path, options);
     try {
-      await records.next();
+      const opened = await FileSession.fromEvidence(evidence, options);
+      return {
+        session: opened.session,
+        dispose: async () => {
+          try {
+            await opened.dispose();
+          } finally {
+            await evidence.dispose();
+          }
+        },
+      };
     } catch (error) {
       await evidence.dispose();
       throw error;
     }
+  }
+  private static async fromEvidence(
+    evidence: Awaited<ReturnType<typeof prepareTape>>,
+    options: TapeIOOptions & { mode?: 'full' | 'partial'; profile?: Profile },
+  ) {
+    const records = iterateTape(evidence.path, options);
+    await records.next();
     const session = new FileSession(
       evidence.header,
       evidence.result,
@@ -124,18 +141,22 @@ export class FileSession implements BoundarySession {
         const item = await records.next();
         return item.value?.type === 'call' ? item.value : undefined;
       },
+      undefined,
+      async () => {
+        // Even an early return must drain through the seal before a verdict can escape.
+        for await (const _record of records) {
+          /* validate remaining evidence */
+        }
+      },
     );
     return {
       session,
       dispose: async () => {
-        try {
-          await records.return(undefined);
-        } finally {
-          await evidence.dispose();
-        }
+        await records.return(undefined);
       },
     };
   }
+
   static recording(header: Header, append: (call: Call) => Promise<void>) {
     validateHeader(header);
     return new FileSession(
@@ -266,6 +287,7 @@ export class FileSession implements BoundarySession {
         this.pending,
         'Orchestration returned with unawaited call: ' + this.pending,
       );
+    if (!this.pending) await this.finish?.();
     return {
       mode: this.mode,
       tape: { header: this.header, calls: [], result: outer.tape.result },
@@ -276,6 +298,62 @@ export class FileSession implements BoundarySession {
       recordedCalls: this.completed,
     };
   }
+  static async verify(
+    path: string,
+    baseline: FileOrchestration,
+    candidate: FileOrchestration,
+    options: TapeIOOptions & { profile?: Profile; mode?: 'full' | 'partial' } = {},
+  ): Promise<VerdictResult> {
+    if (options.profile !== undefined && !['strict', 'structural'].includes(options.profile))
+      return { verdict: 'cannot_reproduce', message: 'Invalid match profile' };
+    if (options.mode !== undefined && !['full', 'partial'].includes(options.mode))
+      return { verdict: 'cannot_judge', message: 'Fix verification requires full or partial mode' };
+    let evidence: Awaited<ReturnType<typeof prepareTape>>;
+    try {
+      evidence = await prepareTape(path, options);
+    } catch (error) {
+      return { verdict: 'cannot_reproduce', message: String(error) };
+    }
+    const summary: Tape = { header: evidence.header, calls: [], result: evidence.result };
+    let baselinePassed = false;
+    try {
+      if (
+        summary.header.incomplete ||
+        summary.header.scrubbed ||
+        summary.header.redaction ||
+        !summary.result.failure
+      )
+        return judgeBaseline(summary, {
+          mode: 'full',
+          tape: summary,
+          violation: null,
+          consumed: 0,
+          remaining: 0,
+        })!;
+      const original = await FileSession.fromEvidence(evidence, { ...options, mode: 'full' });
+      let verdict: VerdictResult | null;
+      try {
+        verdict = judgeBaseline(summary, await original.session.run(baseline));
+      } finally {
+        await original.dispose();
+      }
+      if (verdict) return verdict;
+      baselinePassed = true;
+      const next = await FileSession.fromEvidence(evidence, options);
+      try {
+        return judgeCandidate(summary, await next.session.run(candidate));
+      } finally {
+        await next.dispose();
+      }
+    } catch (error) {
+      return {
+        verdict: baselinePassed ? 'cannot_judge' : 'cannot_reproduce',
+        message: String(error),
+      };
+    } finally {
+      await evidence.dispose();
+    }
+  }
 }
 
 export async function verifyFile(
@@ -284,40 +362,7 @@ export async function verifyFile(
   candidate: FileOrchestration,
   options: TapeIOOptions & { profile?: Profile; mode?: 'full' | 'partial' } = {},
 ): Promise<VerdictResult> {
-  if (options.mode !== undefined && !['full', 'partial'].includes(options.mode))
-    return { verdict: 'cannot_judge', message: 'Fix verification requires full or partial mode' };
-  let evidence: Awaited<ReturnType<typeof prepareTape>>;
-  try {
-    evidence = await prepareTape(path, options);
-  } catch (error) {
-    return { verdict: 'cannot_reproduce', message: String(error) };
-  }
-  const summary: Tape = { header: evidence.header, calls: [], result: evidence.result };
-  let baselinePassed = false;
-  try {
-    const original = await FileSession.replay(evidence.path, { ...options, mode: 'full' });
-    let verdict: VerdictResult | null;
-    try {
-      verdict = judgeBaseline(summary, await original.session.run(baseline));
-    } finally {
-      await original.dispose();
-    }
-    if (verdict) return verdict;
-    baselinePassed = true;
-    const next = await FileSession.replay(evidence.path, options);
-    try {
-      return judgeCandidate(summary, await next.session.run(candidate));
-    } finally {
-      await next.dispose();
-    }
-  } catch (error) {
-    return {
-      verdict: baselinePassed ? 'cannot_judge' : 'cannot_reproduce',
-      message: String(error),
-    };
-  } finally {
-    await evidence.dispose();
-  }
+  return FileSession.verify(path, baseline, candidate, options);
 }
 
 /** Write each completed boundary durably before returning it. Journal is evidence, never executable recovery. */
@@ -337,7 +382,16 @@ export async function recordFile(
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
   }
   const journal = resolve(path) + '.journal';
-  const handle = await open(journal, 'wx', 0o600);
+  let handle: Awaited<ReturnType<typeof open>>;
+  try {
+    handle = await open(journal, 'wx', 0o600);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+    const quote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'";
+    throw new Error(
+      `Leftover journal: ${journal}. Recover an inspection copy with: agenttape recover ${quote(journal)} ${quote(resolve(path) + '.recovered.tape.jsonl')}. Preserve the journal and use a new recording path, or move it aside after inspection. Recovery cannot certify a fix.`,
+    );
+  }
   const header: Header = {
     type: 'header',
     version: 1,

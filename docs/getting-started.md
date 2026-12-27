@@ -42,13 +42,13 @@ Once a GitHub Release exists, download **both matching tarballs** and `SHA256SUM
 
 ```sh
 npm init -y
-npm install --ignore-scripts ./agent-tape-core-0.2.0.tgz ./agent-tape-cli-0.2.0.tgz
+npm install --ignore-scripts ./agent-tape-core-0.4.0.tgz ./agent-tape-cli-0.4.0.tgz
 npx --no-install agenttape --version
 ```
 
-Replace filenames with the release you downloaded. Tarballs include compiled ESM, declarations, source, licenses and package READMEs. No postinstall or build script runs in your application. Version 0.2.0 is also published on npm and has passed fresh installation, CLI, declaration and replay checks.
+Replace filenames with the release you downloaded. Tarballs include compiled ESM, declarations, source, licenses and package READMEs. No postinstall or build script runs in your application. Version 0.3.0 is also published on npm and has passed fresh installation, CLI, declaration and replay checks.
 
-To install the current registry release, use `npm install --save-exact @agent-tape/core @agent-tape/cli`. Check `npm view @agent-tape/core version` and `npm view @agent-tape/cli version` first; use matching versions. Pin versions and commit your lockfile for CI. See [release operations](releasing.md) for first-time npm setup.
+For the current registry release (v0.4.0 or newer is required for file-backed CLI commands), use `npm install --save-exact @agent-tape/core @agent-tape/cli`. Check `npm view @agent-tape/core version` and `npm view @agent-tape/cli version` first; use matching versions. Pin versions and commit your lockfile for CI. See [release operations](releasing.md) for first-time npm setup.
 
 ## Integrate your agent
 
@@ -56,7 +56,7 @@ An agent module exports `async function run(session)`. Put every external effect
 
 The CLI runs baseline and candidate in separate processes with a 60-second deadline each. `--timeout-ms` accepts 1–3600000. This is process isolation for module state, not a sandbox; both processes retain your permissions and environment. Use a container or restricted runner for untrusted projects. Avoid top-level module side effects.
 
-## Five-minute source onboarding (v0.2.0)
+## Five-minute onboarding
 
 After building this branch, run:
 
@@ -70,4 +70,18 @@ npx --no-install agenttape verify my-agent-demo/failure.tape.jsonl my-agent-demo
 
 Expected verification: `fixed`, exit 0. The scaffold uses a local fake model; no keys or spending are needed. Generated CI paths are relative to the generated directory, so copy that directory's contents into the root of your own project and install matching packages before enabling the workflow. The config is a reference, not implicit CLI configuration. The Vitest snippet is optional; install Vitest and include its file in your test configuration.
 
-Use `verify TAPE` for integrity only. Use `diff A B --html report.html` for offline inspection, `--json` for CI parsing, or `--format github-md` for a Markdown summary. `--match structural` is opt-in; `--mode partial` makes live model calls and still requires matching tool inputs. Read the [complete upgrade contract](upgrade-0.2.md) before using redaction, sidecars, archives or relaxed matching. These additions are included in the published v0.2.0 packages.
+Use `verify TAPE` for integrity only. Use `diff A B --html report.html` for offline inspection, `--json` for CI parsing, or `--format github-md` for a Markdown summary. `--match structural` is opt-in; `--mode partial` makes live model calls and still requires matching tool inputs. Read the [complete upgrade contract](upgrade-0.2.md) before using redaction, sidecars, archives or relaxed matching. These commands are included in the published v0.3.0 packages.
+
+## Choose a recording path
+
+Published v0.3.0 CLI and SDK `record()` use in-memory capture with no journal; the CLI materialized reader refuses tapes above 64 MiB. For larger recordings, the published SDK provides [recordFile and verifyFile](file-replay.md): completed calls are journaled, then sealed on completion. Recovery yields incomplete inspection evidence only.
+
+The [v0.4.0 follow-up](upgrade-0.3.md) adds explicit CLI access. Install matching v0.4.0 packages or build source with `npm run build`:
+
+```sh
+npx --no-install agenttape record examples/agent.mjs disk.tape.jsonl --file-backed
+# Run separately: recording the intentional failure exits 1.
+npx --no-install agenttape verify disk.tape.jsonl examples/agent.mjs examples/fixed.mjs --file-backed
+```
+
+Both paths preserve strict default matching and baseline-first verification. The file-backed CLI defaults to 512 MiB decoded evidence, 64 MiB per record, and the same per-worker deadline. It does not produce complete candidate tapes from compact run summaries. `--file-backed` and `recover` are not shipped in npm 0.3.0.

@@ -42,7 +42,8 @@ try {
     ],
     { cwd: directory },
   );
-  const source = `import { record, verify, recordFile, verifyFile, parallelCalls, streamBytes, FileOverlay } from '@agent-tape/core';
+  const source = `import { record, verify, recordFile, verifyFile, parallelCalls, streamLlm, streamBytes, FileOverlay, FileSession, recoverJournal, prepareTape } from '@agent-tape/core';
+for (const api of [FileSession, recoverJournal, prepareTape, streamLlm]) if (typeof api !== 'function') throw Error('Missing 0.3 export');
 const baseline = async s => { await s.wrapTool('read', () => 'frozen')(null); throw new Error('broken'); };
 const candidate = async s => { await s.wrapTool('read', () => { throw new Error('live callback executed'); })(null); };
 const result = await verify(await record(baseline), baseline, candidate);
@@ -52,6 +53,7 @@ if ((await verifyFile('disk.tape.jsonl', baseline, candidate)).verdict !== 'fixe
 const ports = async s => {
   const fs = new FileOverlay({ file: 'old' }).bind(s);
   await fs.write('file', 'new');
+  if ((await fs.list())[0] !== 'file' || !(await fs.snapshot()).file) throw Error('overlay observation');
   const grouped = await parallelCalls(s, 'tool', 'group', [{name:'task', input:null, run:()=>42}]);
   if (grouped[0].value !== 42) throw Error('parallel result');
   for await (const chunk of streamBytes(s,'tool','bytes',null,async function*(){yield Uint8Array.of(0,255);},{clock:()=>0})) {
@@ -89,9 +91,34 @@ if ((await verify(await record(ports), ports, ports)).verdict !== 'still_failing
     node([cli, 'verify', 'failure.tape.jsonl', 'baseline.mjs', 'candidate.mjs']),
   );
   if (verdict.verdict !== 'fixed') throw new Error('Installed CLI could not verify');
-  const types = `import { record, verify, type Session } from '@agent-tape/core';
+  node([cli, 'record', 'baseline.mjs', 'cli-disk.tape.jsonl', '--file-backed'], 1);
+  if (
+    JSON.parse(
+      node([
+        cli,
+        'verify',
+        'cli-disk.tape.jsonl',
+        'baseline.mjs',
+        'candidate.mjs',
+        '--file-backed',
+      ]),
+    ).verdict !== 'fixed'
+  )
+    throw Error('Installed file CLI failed');
+  const types = `import { recordFile, verifyFile, FileSession, recoverJournal, prepareTape, parallelCalls, streamLlm, streamBytes, FileOverlay, type FileOrchestration, record, verify, type Session } from '@agent-tape/core';
 const run = async (session: Session) => { await session.wrapTool('test', (input: { value: string }) => input.value)({ value: 'ok' }); };
-await verify(await record(run), run, run);`;
+await verify(await record(run), run, run);
+const disk: FileOrchestration = async s => {
+ const fs = new FileOverlay().bind(s);
+ await fs.list(); await fs.snapshot();
+ await parallelCalls(s,'tool','group',[{name:'one',input:1,run:n=>n}]);
+ for await (const chunk of streamLlm(s,'model',null,async function*(){yield 'a';})) chunk.toUpperCase();
+ for await (const chunk of streamBytes(s,'tool','bytes',null,async function*(){yield Uint8Array.of(1);})) chunk.byteLength;
+};
+await recordFile('typed.tape.jsonl',disk); await verifyFile('typed.tape.jsonl',disk,disk);
+const opened = await FileSession.replay('typed.tape.jsonl'); await opened.dispose();
+const prepared = await prepareTape('typed.tape.jsonl'); await prepared.dispose();
+await recoverJournal('typed.journal','inspection.tape.jsonl');`;
   await writeFile(join(directory, 'consumer.mts'), types);
   node([
     resolve('node_modules/typescript/bin/tsc'),

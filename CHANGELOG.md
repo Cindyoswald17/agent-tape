@@ -4,6 +4,24 @@ All notable changes are documented here, following Keep a Changelog and Semantic
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-27
+
+### Fixed
+
+- Close unrecorded overlay observations: direct instance read/write/remove/list/snapshot are removed; bound asynchronous list/snapshot join recorded filesystem ports. Migrate callers and recapture runs that used unrecorded observations.
+- Name leftover journals and provide an inspection-only recovery command without overwriting evidence.
+- Reject existing tape/blob symlinks on platforms without O_NOFOLLOW, documenting residual races; reject non-Uint8Array byte stream chunks.
+- Correct landing docs to published 0.3.0, distinguish in-memory capture from journaled file capture, and guard against stale contract claims.
+
+### Added
+
+- Opt-in file-backed CLI record/verify and inspection-only recover, retaining default in-memory behavior, isolated workers, baseline-first verification and sticky violations.
+- Regression coverage for overlay observation, journal retry, session lifecycle, sidecars, byte chunks, symlink refusal, all CLI verdicts and evidence above 64 MiB.
+
+### Changed
+
+- SDK file verification shares one validated snapshot and drains/rechecks each replay seal; in-memory verification shares one private deeply frozen copy.
+
 ## [0.3.0] - 2026-12-27
 
 ### Fixed

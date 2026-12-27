@@ -26,7 +26,7 @@ AgentTape never overwrites an existing tape, including a symlink at that path. P
 
 ## Large tape, invalid JSON or encoding
 
-Files are limited to 64 MiB, 100000 calls and JSON depth 100. Use valid UTF-8. Encode binary as base64 and return null for void. Never use Date, Buffer, sparse arrays, cycles, getters or hidden properties as boundary values. Collect streams explicitly; native streaming is outside current scope. Bound provider/tool output before returning it.
+The published v0.3.0 CLI and default materialized reader refuse tapes above 64 MiB. Published SDK file-backed APIs allow 512 MiB decoded evidence by default, 64 MiB per record, 100000 calls and JSON depth 100. The v0.4.0 CLI adds opt-in `--file-backed` for record/verify with those disk limits. Use valid UTF-8. Encode binary as base64 and return null for void. Never use Date, Buffer, sparse arrays, cycles, getters or hidden properties as boundary values. Use published `streamLlm`/`streamBytes` for explicit pull boundaries; hidden transport framing is not intercepted. `streamBytes` expects Uint8Array chunks, not strings. Bound provider/tool output before returning it.
 
 ## Timeout or unexpectedly terminated worker
 
@@ -34,7 +34,7 @@ Use `--timeout-ms` for a different per-run deadline. A candidate that times out 
 
 ## Cannot install from npm
 
-Check the release notes: registry publication may not be available yet. Use a source checkout or both matching release tarballs. Do not mix CLI/core versions. `npx --no-install agenttape` uses the local installation and avoids fetching an unrelated package named agenttape.
+Both matching packages are published as v0.3.0; check network access and registry configuration. New source flags described as unreleased are not in that tarball. Use a source checkout or both matching release tarballs. Do not mix CLI/core versions. `npx --no-install agenttape` uses the local installation and avoids fetching an unrelated package named agenttape.
 
 ## Help and private data
 
@@ -42,4 +42,22 @@ Use Discussions for questions and the bug form for minimal synthetic reproductio
 
 ## v0.2.0 additions
 
-See the [published v0.2.0 upgrade contract](upgrade-0.2.md) for APIs and commands, legacy compatibility, streaming limits, redaction restrictions and remaining design work.
+See the [storage and inspection compatibility guide](upgrade-0.2.md) for APIs and commands, legacy compatibility, streaming limits, redaction restrictions and remaining design work.
+
+## Leftover journal blocks retry
+
+In-memory `record()` has no journal. SDK `recordFile()` uses exclusive creation of `PATH.journal`; a crash or failed final publication can leave it behind. Do not overwrite or silently delete it. The v0.4.0 error names the exact journal and an inspection recovery command:
+
+```sh
+# v0.4.0 CLI; choose a new output path.
+npx --no-install agenttape recover failure.tape.jsonl.journal inspection.tape.jsonl
+```
+
+With published 0.3.0, use the exact SDK equivalent:
+
+```js
+import { recoverJournal } from '@agent-tape/core';
+await recoverJournal('failure.tape.jsonl.journal', 'inspection.tape.jsonl');
+```
+
+The recovered header has `incomplete: true` and verification refuses it. The journal is preserved. Keep it for diagnosis and record to a new path, or deliberately move it aside after inspection before retrying the old path. Recovery never resumes effects. See [file-backed recovery](file-replay.md).

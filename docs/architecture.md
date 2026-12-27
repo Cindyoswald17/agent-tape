@@ -19,7 +19,9 @@ flowchart LR
 ## Code map
 
 - `packages/core/src/index.ts`: JSON serialization, normalization, failure identities, Session, verdict rules, persistence and TraceDiff. Core has no runtime dependencies.
-- `packages/cli/src/index.ts`: argument validation, command output and exit codes.
+- `packages/core/src/file-session.ts`: journaled capture, validated file snapshots, inspection recovery and compact replay summaries.
+- `packages/core/src/runtime-ports.ts`: explicit parallel groups, JSON/byte pull boundaries and virtual filesystem ports.
+- `packages/cli/src/index.ts`: argument validation, command output, isolated file-verification coordination and exit codes.
 - `packages/cli/src/runner.ts`: separate process lifecycle, log quota and deadline.
 - `packages/cli/src/worker.ts`: imports trusted agent modules and executes one run.
 - `examples/repository/`: real local filesystem/Git/shell workflow, with no external API requirement.
@@ -37,7 +39,7 @@ flowchart LR
 7. Counterfactuals explore possibilities; they do not certify fixes.
 8. Canonical artifacts preserve inputs/outcomes and bind optional snapshot metadata without depending on a database.
 
-CLI runs baseline and candidate in separate processes, with the same immutable source tape sent to each. This removes shared module caches and global variables across runs. It does not isolate the filesystem, network, environment or child-process descendants. SDK verification deliberately remains in-process for embedding.
+CLI runs baseline and candidate in separate processes, with the same source evidence for each. Default commands send materialized tapes; the v0.4.0 opt-in file path validates a private parent snapshot, then each worker opens an independently validated file session. This removes shared module caches and global variables across runs. It does not isolate the filesystem, network, environment or child-process descendants. SDK verification deliberately remains in-process for embedding.
 
 ## Compatibility boundaries
 
@@ -45,6 +47,8 @@ Tape format version 1 and structural normalization v1 are documented contracts. 
 
 Start with a failing regression and a narrow change. Keep formatting consistent with `npm run format`. See CONTRIBUTING.md for the development/review process and ROADMAP.md for scoped work.
 
-## v0.2.0 additions
+## Published v0.3.0 and source follow-up
 
-See the [published v0.2.0 upgrade contract](upgrade-0.2.md) for APIs and commands, legacy compatibility, streaming limits, redaction restrictions and remaining design work.
+In-memory `record()` has no journal; published SDK `recordFile()` journals completed calls and `verifyFile()` performs disk replay. Recovery is inspection-only. Published CLI remains in-memory. The [v0.4.0 follow-up](upgrade-0.3.md) adds opt-in file-backed CLI and closes unrecorded overlay observations.
+
+Source SDK `verifyFile()` prepares one validated snapshot shared by baseline/candidate and drains each replay through the seal again. CLI isolation intentionally uses additional worker snapshots; it never sends full file payloads over IPC. In-memory verification shares one private, deeply frozen, validated snapshot; caller-owned tapes and returned outcomes remain independent. These optimizations retain strict matching, baseline-first checks and sticky violations. Compact file-run summaries are only for verdicts and counts, never TraceDiff.

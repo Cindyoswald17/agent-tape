@@ -4,9 +4,9 @@ All exports are ESM from `@agent-tape/core`. The package includes TypeScript dec
 
 ## Capture
 
-`record(orchestration, snapshotId?) → Promise<Tape>` invokes `orchestration(session)` with live boundaries and returns a tape containing successful or failed outcomes and the final failure. Boundary protocol violations reject recording. Optional snapshot IDs are metadata only. Data stays in memory until the completed tape is written; there is no crash journal.
+`record(orchestration, snapshotId?) → Promise<Tape>` invokes `orchestration(session)` with live boundaries and returns a tape containing successful or failed outcomes and the final failure. Boundary protocol violations reject recording. Optional snapshot IDs are metadata only. Data stays in memory until the completed tape is written; this in-memory API has no journal. Published v0.3.0 `recordFile()` instead journals completed calls; recovery is inspection-only.
 
-`session.wrapLlm(name, fn, context?)`, `wrapTool`, `wrapMcp`, `wrapShell`, `wrapFs` and `wrapGit` each return an async JSON-input → JSON-output function. They do not implement or intercept I/O automatically. `context` accepts optional stable `routeSuffix` and `assertionId`. Execute boundaries sequentially and await them. Nested/concurrent calls and calls still pending when orchestration returns invalidate the run; completed promises alone cannot prove that application code awaited them.
+`session.wrapLlm(name, fn, context?)`, `wrapTool`, `wrapMcp`, `wrapShell`, `wrapFs` and `wrapGit` each return an async JSON-input → JSON-output function. They do not implement or intercept I/O automatically. `context` accepts optional stable `routeSuffix` and `assertionId`. Execute boundaries sequentially and await them. Arbitrary nested/concurrent calls and calls still pending when orchestration returns invalidate the run; completed promises alone cannot prove that application code awaited them.
 
 ```ts
 const read = session.wrapFs('fs.read-text', async (input: { path: string }) => {
@@ -50,16 +50,20 @@ Results contain `verdict` and `message`; unrecorded calls also include exact `ca
 - `canonical(value)`: deterministic JSON; rejects lossy types, cycles, excessive nesting, accessors and hidden properties.
 - `traceDiff(left, right)`: first changed header, call, field or final result; null when equal. Steps are zero-based; header differences use -1. Boundary differences include callName and kind from the left call (or right call when the left is missing).
 
-Limits: `MAX_TAPE_BYTES` = 64 MiB for in-memory string APIs and the default materialized reader; streaming APIs default to 512 MiB decoded data with a 64 MiB line cap, `MAX_CALLS` = 100000, `MAX_JSON_DEPTH` = 100. Recording buffers data in memory; these bounds are not an operating-system memory quota. Seals are unkeyed integrity checks, not authenticity signatures. Treat artifacts as sensitive.
+Limits: `MAX_TAPE_BYTES` = 64 MiB for in-memory string APIs and the default materialized reader; streaming APIs default to 512 MiB decoded data with a 64 MiB line cap, `MAX_CALLS` = 100000, `MAX_JSON_DEPTH` = 100. `record()` buffers data in memory; `recordFile()` journals completed calls. These bounds are not an operating-system memory quota. Seals are unkeyed integrity checks, not authenticity signatures. Treat artifacts as sensitive.
 
 ## v0.2.0 additions
 
-See the [published v0.2.0 upgrade contract](upgrade-0.2.md) for APIs and commands, legacy compatibility, streaming limits, redaction restrictions and remaining design work.
+See the [storage and inspection compatibility guide](upgrade-0.2.md) for APIs and commands, legacy compatibility, streaming limits, redaction restrictions and remaining design work.
 
 ## v0.3.0 file-backed SDK
 
-See [file-backed replay and recovery](file-replay.md) for `recordFile`, `verifyFile`, `FileSession` and inspection-only `recoverJournal`. These APIs require v0.3.0 or its source build; check registry availability before upgrading.
+See [file-backed replay and recovery](file-replay.md) for `recordFile`, `verifyFile`, `FileSession` and inspection-only `recoverJournal`. These APIs are published in v0.3.0. SDK verification is in-process; the v0.4.0 CLI adds isolated-worker `--file-backed` verification using the same file session and verdict primitives.
 
 ## v0.3.0 runtime ports
 
 See [explicit runtime ports](runtime-ports.md) for grouped concurrency, pull-based JSON/byte streams and the isolated `FileOverlay`. These v0.3.0 APIs retain strict boundary matching and require explicit integration.
+
+## v0.4.0 overlay migration
+
+Source removes public unbound `FileOverlay` read/write/remove/list/snapshot methods. Construct initial files, then use `overlay.bind(session)`; all five bound operations are asynchronous filesystem boundaries. `list()` returns sorted paths; `snapshot()` returns path-to-binary-envelope entries. Additional observations are unknown calls, even if caught, and cannot certify fixed. No host filesystem interception is provided. See [migration](upgrade-0.3.md).

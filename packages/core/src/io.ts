@@ -151,6 +151,7 @@ async function* lines(
 ): AsyncGenerator<string> {
   const maxBytes = limit(options.maxBytes, 512 * 1024 * 1024);
   const maxLine = limit(options.maxLineBytes, MAX_TAPE_BYTES);
+  if ((await lstat(path)).isSymbolicLink()) throw new Error('Refusing symlink tape: ' + path);
   const handle = await open(
     path,
     constants.O_RDONLY | (constants.O_NONBLOCK ?? 0) | (constants.O_NOFOLLOW ?? 0),
@@ -210,8 +211,11 @@ async function resolveBlob(path: string, digest: unknown, maxBytes: number): Pro
   if (typeof digest !== 'string' || !/^[a-f0-9]{64}$/.test(digest))
     throw new Error('Invalid blob reference');
   const directory = await blobDirectory(path);
+  const blobPath = join(directory, digest + '.json');
+  if ((await lstat(blobPath)).isSymbolicLink())
+    throw new Error('Refusing symlink blob: ' + blobPath);
   const handle = await open(
-    join(directory, digest + '.json'),
+    blobPath,
     constants.O_RDONLY | (constants.O_NONBLOCK ?? 0) | (constants.O_NOFOLLOW ?? 0),
   );
   try {
