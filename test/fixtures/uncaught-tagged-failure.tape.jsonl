@@ -1,0 +1,4 @@
+{"snapshotId":null,"type":"header","version":1}
+{"input":{"value":42},"inputHash":"dc60e632a90329ccfd34fbe904d94704dbbb6669575185e26389854ff64139c3","kind":"tool","name":"fixture.fail","outcome":{"error":{"builtinType":"RangeError","failure":{"assertionId":"valid-range","errorClass":"RangeError","routeSuffix":"/fixture","signature":"187b25c4528af14cc82b4780ebc9dcd8568e4e3e7c14fa06910e8690ea0db5e7","span":"validator.range"},"message":"out of range","name":"RangeError"},"ok":false},"seq":0,"structuralHash":"4bd881050141a98e7ddbdd5eff2a7cd05416ffb4a923656f14d77f530c8f168d","type":"call"}
+{"failure":{"assertionId":"valid-range","errorClass":"RangeError","routeSuffix":"/fixture","signature":"187b25c4528af14cc82b4780ebc9dcd8568e4e3e7c14fa06910e8690ea0db5e7","span":"validator.range"},"type":"result"}
+{"algorithm":"sha256","digest":"3e867dc7e85af1a8acf204c967eeaba7a8dc0efde5061702152c3a47f403abab","type":"seal"}
