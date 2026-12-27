@@ -1,0 +1,12 @@
+{
+  "node": "v22.22.3",
+  "platform": "linux",
+  "targetMiB": 70,
+  "bytes": 74003250,
+  "count": 2240,
+  "verifyMs": 12098.183173000001,
+  "peakRssMiB": 94.15625,
+  "liveCalls": 0,
+  "verdict": "fixed",
+  "method": "Full baseline plus candidate, including snapshot validation; 32 KiB synthetic outcomes; bounded old-space heap."
+}

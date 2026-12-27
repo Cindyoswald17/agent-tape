@@ -55,3 +55,7 @@ Limits: `MAX_TAPE_BYTES` = 64 MiB for in-memory string APIs and the default mate
 ## v0.2.0 source additions
 
 See the [unreleased upgrade contract](upgrade-0.2.md) for new APIs and commands, legacy compatibility, streaming limits, redaction restrictions and remaining design work. Published v0.1.1 behavior is unchanged.
+
+## Unreleased file-backed SDK
+
+See [file-backed replay and recovery](file-replay.md) for `recordFile`, `verifyFile`, `FileSession` and inspection-only `recoverJournal`. These APIs require a source build and are not part of npm v0.2.0.
