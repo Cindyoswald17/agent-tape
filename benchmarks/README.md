@@ -1,5 +1,17 @@
 # Reproducible benchmarks
 
+## Local capture and replay
+
+```sh
+npm run benchmark:local -- --calls=1000 --payload-bytes=128 --max-bytes=67108864
+```
+
+No baseline download or network is required. The deterministic workload reports Node/OS, call and payload counts, sealed artifact bytes, wall time and process memory snapshots for capture, seal, parse and full replay. It asserts zero live callbacks during replay. Limits are 100000 calls, 64 KiB per payload and 64 MiB per artifact; a conservative envelope budget rejects oversized workloads before allocation.
+
+Memory snapshots are bytes for the whole process, not per-stage peaks or incremental allocation. Earlier objects remain retained. Run fresh processes and retain all samples when comparing results; timing varies with hardware, GC and JIT. Repeated synthetic payloads do not represent arbitrary model responses. CI checks correctness and limits, not latency thresholds.
+
+## Historical comparison and large-file storage
+
 Build the candidate with `npm run build`. Download the published v0.1.1 core tarball from the trusted GitHub release, verify its checksum, and extract it into ignored work/baseline-011. No baseline code is modified.
 
 ```sh

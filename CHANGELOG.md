@@ -10,6 +10,8 @@ All notable changes are documented here, following Keep a Changelog and Semantic
 
 ### Added
 
+- Configurable offline recording/replay benchmark with separate seal/parse timings, process memory snapshots and zero-live-callback assertions.
+
 - Local MCP wrapper example showing successful and failed tool calls, frozen replay, and strict matching without credentials.
 
 ## [0.2.0] - 2026-12-25
