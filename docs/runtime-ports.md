@@ -46,3 +46,25 @@ The v0.4.0 follow-up removes all direct instance access, using JavaScript privat
 Paths are relative POSIX file paths; absolute paths, traversal and directory names are rejected. Reads and writes copy bytes. Writes apply only after successful boundary matching. See [migration](upgrade-0.3.md).
 
 This is a virtual filesystem supplied explicitly to your orchestration. It does not intercept host `fs`, Git, shell processes, symlinks or permissions. Frozen reads return recorded data. Testing changed repository code still requires fresh live tests; an overlay is not proof that those tests passed.
+
+### Verify a parser against recorded files
+
+Run the [offline overlay example](../examples/overlay.mjs) from the repository root:
+
+```sh
+npm run build
+node examples/overlay.mjs
+```
+
+The virtual file `count.txt` contains `42` followed by a newline. The baseline lists the files, reads the first one and rejects the newline. Trimming the text fixes the parser while making the same two requests. With default strict matching, a candidate that also calls `snapshot()` cannot be judged, even if it catches the error.
+
+```json
+{
+  "calls": ["overlay.list", "overlay.read"],
+  "baseline": "still_failing",
+  "trimmed": "fixed",
+  "extra": { "verdict": "cannot_judge", "callName": "overlay.snapshot" }
+}
+```
+
+All file operations go through `overlay.bind(session)`. The example keeps the tape in memory and neither changes nor intercepts files on the host. It checks the application's response to recorded inputs. To test changed repository files, run the repository's tests again.
